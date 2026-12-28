@@ -3,8 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { deliveryOptions, type DeliveryId } from "@/config/shop";
 import { currentCartId } from "@/lib/cart";
+import { deliveryFor, isCounty, joinAddress } from "@/lib/delivery";
 import { attempt, UserError, type FormState } from "@/lib/errors";
 import { normalisePhone } from "@/lib/format";
 import { findOrderByToken, placeOrder, releaseExpiredOrders } from "@/lib/orders";
@@ -12,7 +12,6 @@ import { availableMethods, startPayment } from "@/lib/payments";
 import { allow, limitByIp } from "@/lib/rate-limit";
 import { getUser } from "@/lib/session";
 
-const deliveryIds = deliveryOptions.map((d) => d.id) as [DeliveryId, ...DeliveryId[]];
 const method = z.enum(["mpesa", "card", "demo"], { error: "Choose how to pay." });
 const phone = z.string().transform((value, ctx) => {
   const normal = normalisePhone(value);
@@ -29,14 +28,12 @@ const checkoutSchema = z.object({
     if (normal === null) ctx.addIssue({ code: "custom", message: "The additional phone number is not a Kenyan mobile number." });
     return normal ?? "";
   }),
-  delivery: z.enum(deliveryIds, { error: "Choose a delivery option." }),
-  address: z.string().trim().max(500).default(""),
+  county: z.string({ error: "Choose your county." }).refine(isCounty, "Choose your county."),
+  address: z.string({ error: "Type the delivery address." }).trim().min(5, "Type the delivery address: the area, the street and the building, or the town and courier office.").max(500),
   notes: z.string().trim().max(500).default(""),
   method,
   /** The number that pays, when it is not the one for the delivery. */
   payPhone: phone.optional(),
-}).refine((d) => !deliveryOptions.find((o) => o.id === d.delivery)?.needsAddress || d.address.length >= 5, {
-  message: "Type the delivery address: the area, the street and the building, or the courier office.",
 });
 
 export async function checkout(_: FormState, form: FormData): Promise<FormState> {
@@ -44,7 +41,8 @@ export async function checkout(_: FormState, form: FormData): Promise<FormState>
   const result = await attempt(async () => {
     const parsed = checkoutSchema.safeParse(Object.fromEntries(form));
     if (!parsed.success) throw new UserError(parsed.error.issues[0].message);
-    const { method: chosen, payPhone, ...details } = parsed.data;
+    const { method: chosen, payPhone, county, address, ...rest } = parsed.data;
+    const details = { ...rest, delivery: deliveryFor(county).id, address: joinAddress(address, county) };
     if (!availableMethods().includes(chosen)) throw new UserError("That way to pay is not available right now.");
     await limitByIp("checkout", 15, 3600);
     await releaseExpiredOrders();

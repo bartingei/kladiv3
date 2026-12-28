@@ -109,7 +109,7 @@ describe("M-Pesa through Paystack", () => {
   it("closes a refused payment, but keeps one open when Paystack does not answer", async () => {
     reply["/charge"] = { status: false, message: "Invalid phone" };
     const order = await newOrder();
-    await expect(startPayment(order, "mpesa", "254710000000")).rejects.toThrow("did not accept");
+    await expect(startPayment(order, "mpesa", "254710000000")).rejects.toThrow("0710 000 000");
     expect((await latest()).status).toBe("failed");
     delete reply["/charge"];
     await expect(startPayment(order, "mpesa", "254710000000")).rejects.toThrow("not answering");

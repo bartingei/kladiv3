@@ -7,7 +7,7 @@ import { PayAgain, PaymentWatcher } from "@/components/payment-panel";
 import { deliveryOptions, shop } from "@/config/shop";
 import { formatDate, money, orderNumber, variantLabel } from "@/lib/format";
 import { findOrderByToken, statusLabels, type OrderStatus } from "@/lib/orders";
-import { availableMethods, refreshPayments } from "@/lib/payments";
+import { availableMethods, isPaystackTest, refreshPayments } from "@/lib/payments";
 import { orderSnapshot } from "@/lib/snapshot";
 import { whatsappLink } from "@/lib/whatsapp";
 
@@ -47,7 +47,7 @@ export default async function OrderPage({ params }: { params: Promise<{ token: s
               ? <p ><strong>Check your phone.</strong> Enter your M-Pesa PIN to pay {money(order.total)}. This page updates by itself.</p>
               : <p >We are waiting for the card payment of {money(order.total)}. This page updates by itself.</p>
           ) : <p >{last?.message ? <strong className="text-red">{last.message} </strong> : null}{money(order.total)} to pay.</p>}
-          <PayAgain token={token} methods={availableMethods()} phone={`0${order.phone.slice(3)}`} waiting={waiting} />
+          <PayAgain token={token} methods={availableMethods()} phone={`0${order.phone.slice(3)}`} waiting={waiting} testPayments={isPaystackTest()} />
           <p className="text-sm text-muted">Your pieces are held until {new Intl.DateTimeFormat("en-KE", { timeZone: shop.timeZone, timeStyle: "short" }).format(order.expiresAt)}.</p>
         </section>
       ) : null}

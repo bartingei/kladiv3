@@ -1,5 +1,6 @@
 import { createHmac } from "node:crypto";
 import { describe, expect, it } from "vitest";
+import { countyNames, deliveryFor, isCounty, joinAddress, splitAddress } from "@/lib/delivery";
 import { orderConfirmationEmail } from "@/lib/email";
 import { normalisePhone, parseOrderNumber, safePath, slugify } from "@/lib/format";
 import { darajaPassword, isMpesaCallbackKey, isPaystackSignature, mpesaCallbackKey } from "@/lib/payments";
@@ -24,6 +25,20 @@ describe("formatting", () => {
   it("does not redirect to other sites", () => {
     expect(safePath("/cart?x=1")).toBe("/cart?x=1");
     for (const bad of ["//evil.example", "https://evil.example", "/\\evil.example", "javascript:alert(1)", null]) expect(safePath(bad)).toBe("/account");
+  });
+});
+
+describe("delivery", () => {
+  it("takes the fee from the county", () => {
+    expect(countyNames).toHaveLength(47);
+    expect(deliveryFor("Nairobi").id).toBe("nairobi");
+    for (const county of countyNames.filter((c) => c !== "Nairobi")) expect(deliveryFor(county).id).toBe("countrywide");
+    for (const wrong of ["", "nairobi", "toString"]) expect(isCounty(wrong)).toBe(false);
+  });
+  it("keeps the county in the address and takes it out again", () => {
+    for (const county of countyNames) expect(splitAddress(joinAddress("Main Road 1", county))).toEqual({ address: "Main Road 1", county });
+    expect(joinAddress("Kilimani, Nairobi", "Nairobi")).toBe("Kilimani, Nairobi");
+    expect(splitAddress("Nairobi")).toEqual({ address: "Nairobi", county: "" });
   });
 });
 

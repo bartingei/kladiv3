@@ -137,9 +137,9 @@ async function callPaystack<T>(path: string, body?: object) {
     headers: { Authorization: `Bearer ${env.PAYSTACK_SECRET_KEY}`, "Content-Type": "application/json" },
     body: body && JSON.stringify(body), signal: AbortSignal.timeout(20_000), cache: "no-store",
   });
-  const data = (await res.json().catch(() => null)) as { status: boolean; message: string; data: T } | null;
+  const data = (await res.json().catch(() => null)) as { status: boolean; message: string; data: T & { message?: string } } | null;
   if (!res.ok || !data?.status) {
-    const text = `Paystack ${path} failed: ${data?.message ?? res.status}`;
+    const text = `Paystack ${path} failed: ${[data?.message ?? res.status, data?.data?.message].filter(Boolean).join(", ")}`;
     throw data && res.status < 500 ? new PaystackRefusal(text) : new Error(text);
   }
   return data.data;
@@ -182,6 +182,11 @@ async function startPaystackMpesa(order: Order, phone: string) {
   } catch (error) {
     console.error(error);
     if (error instanceof PaystackRefusal) {
+      if (isPaystackTest()) {
+        const reason = "Test payments only work with the number 0710 000 000. Real numbers get no prompt.";
+        await recordPaymentFailure(id, reason);
+        throw new UserError(reason);
+      }
       await recordPaymentFailure(id, "M-Pesa did not accept the request.");
       throw new UserError("M-Pesa did not accept the request. Check the phone number and try again.");
     }

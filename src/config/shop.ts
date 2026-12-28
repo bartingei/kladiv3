@@ -34,8 +34,9 @@ export const shop = {
 /** PLACEHOLDER FEES in KSh: set the real ones before launch. */
 export const deliveryOptions = [
   // There are no pickup stations yet: the checkout shows a map and says they are coming soon.
-  { id: "nairobi", label: "Nairobi delivery", note: "To your door in Nairobi", fee: 250, needsAddress: true },
-  { id: "countrywide", label: "Courier, rest of Kenya", note: "To a courier office near you", fee: 400, needsAddress: true },
+  // The county picked at checkout decides which one applies (src/lib/delivery.ts).
+  { id: "nairobi", label: "Nairobi delivery", note: "To your door in Nairobi", fee: 250 },
+  { id: "countrywide", label: "Courier, rest of Kenya", note: "To a courier office near you", fee: 400 },
 ] as const;
 
 export type DeliveryId = (typeof deliveryOptions)[number]["id"];
