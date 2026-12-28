@@ -2,12 +2,14 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { RateOrder } from "@/components/feedback";
 import { BoxIcon, CallIcon, CheckIcon, HomeIcon, ShippingIcon, WhatsAppIcon } from "@/components/icons";
 import { PayAgain, PaymentWatcher } from "@/components/payment-panel";
 import { deliveryOptions, shop } from "@/config/shop";
 import { formatDate, money, orderNumber, variantLabel } from "@/lib/format";
 import { findOrderByToken, statusLabels, type OrderStatus } from "@/lib/orders";
 import { availableMethods, isPaystackTest, refreshPayments } from "@/lib/payments";
+import { orderFeedback } from "@/lib/reviews";
 import { phoneText } from "@/lib/rider";
 import { orderSnapshot } from "@/lib/snapshot";
 import { whatsappLink } from "@/lib/whatsapp";
@@ -30,6 +32,7 @@ export default async function OrderPage({ params }: { params: Promise<{ token: s
   const last = payments.at(-1);
   const pending = order.status === "pending_payment";
   const waiting = pending && last?.status === "pending";
+  const feedback = await orderFeedback(order.id);
   const reached = steps.indexOf(order.status);
   const chat = whatsappLink(`Hello ${shop.name}, I am asking about order ${number}.`);
   // The rider's number is only for this delivery, so it goes away once the order has arrived.
@@ -78,6 +81,8 @@ export default async function OrderPage({ params }: { params: Promise<{ token: s
           ) : null}
         </section>
       ) : null}
+
+      {feedback ? <RateOrder token={token} feedback={feedback} /> : null}
 
       <div className="mt-8 grid items-start gap-8 md:grid-cols-[1.5fr_1fr]">
         <section className="panel" aria-labelledby="pieces">

@@ -116,6 +116,12 @@
   .option { border: 2px solid transparent; border-radius: var(--radius-md); background: var(--color-ground); box-shadow: var(--shadow-soft); transition: box-shadow .2s ease; }
   .option:has(:checked) { border-color: var(--color-gold-dark); color: var(--color-gold-dark); box-shadow: var(--shadow-pressed); }
   .option:has(:focus-visible) { outline: 3px solid var(--color-indigo); outline-offset: 2px; }
+  /* Star rating: every star up to the chosen one is filled, or up to the one under the pointer. */
+  .star-picker .star-full { display: none; color: var(--color-gold); }
+  .star-picker .star-empty { color: var(--color-gold-dark); }
+  .star-picker label:has(:focus-visible) { outline: 3px solid var(--color-indigo); }
+  .star-picker:not(:hover) label:is(:has(:checked), :has(~ label :checked)) .star-full, .star-picker label:is(:hover, :has(~ label:hover)) .star-full { display: block; }
+  .star-picker:not(:hover) label:is(:has(:checked), :has(~ label :checked)) .star-empty, .star-picker label:is(:hover, :has(~ label:hover)) .star-empty { display: none; }
   /* Small square or round buttons that hold one icon. */
   .knob { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: var(--radius-md); background: var(--color-ground); color: var(--color-dark); box-shadow: var(--shadow-soft); transition: box-shadow .2s ease, color .2s ease; }
   .knob:hover:not(:disabled) { color: var(--color-gold-dark); }

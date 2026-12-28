@@ -5,7 +5,7 @@ import { db, type Tx } from "@/db";
 import {
   cartItems, carts, orderEvents, orderItems, orders, payments, products, promotions, stockMovements, variants,
 } from "@/db/schema";
-import { orderConfirmationEmail, orderUrl, sendEmail, simpleEmail } from "./email";
+import { orderConfirmationEmail, orderUrl, ratingEmail, sendEmail, simpleEmail } from "./email";
 import { UserError } from "./errors";
 import { money, orderNumber, photoFor, variantLabel } from "./format";
 import { promotionProblem, totals } from "./promotions";
@@ -341,6 +341,7 @@ export async function changeOrderStatus(orderId: string, to: OrderStatus, adminI
   if (to === "shipped") await emailRider(order, `Order ${number} is on the way`, "your order has left the shop.");
   if (to === "cancelled")
     await sendEmail(simpleEmail(order.email, `Order ${number} was cancelled`, `Hi ${order.name}, your order was cancelled.${order.paidAt ? " We will refund your payment." : ""}`, { label: "See your order", href: orderUrl(order.token) }));
+  if (to === "delivered") await sendEmail(ratingEmail(order));
 }
 
 const emailRider = (order: Order, subject: string, news: string) =>

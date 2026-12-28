@@ -43,7 +43,8 @@ To turn the test shop into the real one: fill in the payment and email values, r
 - **In-person sales** are orders with the channel `in_person`, recorded at `/admin/sell`. They use the same stock, so a piece cannot also be sold online.
 - **Deliveries** get a tracking number (`KT-…`) when an order is marked as sent, unless the courier's own number is typed in. The customer sees the rider's name and number on the order page and in the email, until the order is delivered. The rider gets the customer's details through a WhatsApp message that the admin sends with one tap (`src/lib/rider.ts`).
 - **Prices and discounts** are always worked out on the server.
-- **Reviews** need a paid order and are checked by an admin before they show.
+- **Reviews and comments** need an account, and are checked by an admin before they show (Admin, Reviews). Reviews by people with a paid order for the piece are marked "Bought this". Comments and replies by an admin show at once, under the name of the shop.
+- **Rating an order**: once an online order is marked delivered, its page asks for a star rating and a comment, guests included. The customer also gets an email, a reminder in their account, and the admin can ask on WhatsApp from the order. Only admins see these.
 - **Newsletter** sign-ups confirm by email. The admin exports the list; sending campaigns is done in your email tool.
 - **WhatsApp** uses links that open a chat with the message already typed, so no WhatsApp API account is needed.
 - **Product photos** uploaded in the admin are resized, stripped of location data and stored in the database.

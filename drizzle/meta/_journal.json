@@ -50,6 +50,13 @@
       "when": 1798461314719,
       "tag": "0006_rider_phone",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798472496845,
+      "tag": "0007_reviews_and_ratings",
+      "breakpoints": true
     }
   ]
 }

@@ -27,7 +27,8 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const average = (s: { revenue: number; orders: number }) => (s.orders ? s.revenue / s.orders : 0);
   const jobs = [
     [t.toPack, "to pack", "/admin/orders?status=paid"], [t.toShip, "to send", "/admin/orders?status=packed"], [t.refunds, t.refunds === 1 ? "refund due" : "refunds due", "/admin/orders?status=refunds"],
-    [t.reviews, t.reviews === 1 ? "review to check" : "reviews to check", "/admin/reviews"], [t.messages, t.messages === 1 ? "message" : "messages", "/admin/messages"],
+    [t.reviews, t.reviews === 1 ? "review to check" : "reviews to check", "/admin/reviews"], [t.comments, t.comments === 1 ? "comment to check" : "comments to check", "/admin/reviews#comments"],
+    [t.messages, t.messages === 1 ? "message" : "messages", "/admin/messages"],
   ] as const;
   const best = Math.max(1, ...r.top.map((p) => p.sales));
   const none = <p className="text-center text-muted">No sales in this period.</p>;

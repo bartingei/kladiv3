@@ -1,10 +1,9 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { db } from "@/db";
 import { variants } from "@/db/schema";
-import { everythingInStock, filterOptions, getCategories, newArrivals, parseFilters, recommend, reviewState, searchProducts } from "@/lib/catalogue";
+import { everythingInStock, filterOptions, getCategories, newArrivals, parseFilters, recommend, searchProducts } from "@/lib/catalogue";
 import { placeOrder, recordPaymentSuccess } from "@/lib/orders";
 import { eq } from "drizzle-orm";
-import { user } from "@/db/schema";
 import { details, makeCart, makePayment, makeProduct, reset } from "./helpers";
 
 const names = async (params: Record<string, string | string[]>, category?: string) =>
@@ -69,15 +68,4 @@ it("recommends what was bought together first, and never the item itself or sold
     await recordPaymentSuccess(await makePayment(order.id, order.total), order.total, "R");
   }
   expect((await recommend([seed.product.id], 5)).map((p) => p.name)).toEqual(["Partner", "Similar"]);
-});
-
-it("lets only paying customers review", async () => {
-  await db.insert(user).values({ id: "u1", name: "U", email: "u@example.com" });
-  const { product, variant } = await makeProduct();
-  expect(await reviewState("u1", product.id)).toBe("not-bought");
-  const order = await placeOrder(await makeCart([variant.id]), "u1", details);
-  expect(await reviewState("u1", product.id)).toBe("not-bought");
-  await recordPaymentSuccess(await makePayment(order.id, order.total), order.total, "R");
-  expect(await reviewState("u1", product.id)).toBe("can-review");
-  expect((await db.select().from(variants).where(eq(variants.id, variant.id)))[0].stock).toBe(0);
 });

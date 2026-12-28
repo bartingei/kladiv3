@@ -16,8 +16,8 @@ export default function TermsPage() {
         <p>Prices are in Kenya shillings. The delivery fee is shown before you pay. An order is accepted when your payment arrives. If a piece turns out not to be available after you paid, we refund you.</p>
         <h2>Discount codes</h2>
         <p>One code can be used per order. Codes can have a minimum spend, an end date or a limited number of uses.</p>
-        <h2>Reviews</h2>
-        <p>Only customers who bought a piece can review it. We hide reviews that are abusive or that share private details.</p>
+        <h2>Reviews and comments</h2>
+        <p>Anyone with an account can review a piece or comment on it. Reviews from people who bought the piece here say so. We check reviews and comments before they show, and leave out those that are abusive or that share private details.</p>
         <h2>Returns</h2>
         <p>See <Link className="link" href="/help">Delivery, payment and returns</Link>. Nothing here takes away rights you have under Kenyan consumer law.</p>
       </div>

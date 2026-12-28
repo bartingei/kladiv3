@@ -3,13 +3,14 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { markRefunded, resendConfirmation, undoInPersonSale, updateOrder, updateRider } from "@/actions/admin";
 import { ActionForm, Field } from "@/components/form";
-import { CallIcon, WhatsAppIcon } from "@/components/icons";
+import { CallIcon, Stars, WhatsAppIcon } from "@/components/icons";
 import { deliveryOptions, shop } from "@/config/shop";
 import { db } from "@/db";
 import { orders } from "@/db/schema";
-import { orderUrl } from "@/lib/email";
+import { orderUrl, rateUrl } from "@/lib/email";
 import { formatDate, money, orderNumber, paymentNames, variantLabel } from "@/lib/format";
 import { findOrderByToken, nextStatuses, orderLabel, orderProfit, statusLabels, type OrderStatus } from "@/lib/orders";
+import { orderFeedback } from "@/lib/reviews";
 import { customerMessage, phoneText, riderMessage, riderPhoneNeeded } from "@/lib/rider";
 import { requireAdmin } from "@/lib/session";
 import { whatsappLink } from "@/lib/whatsapp";
@@ -28,6 +29,8 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
   const inPerson = order.channel === "in_person";
   const profit = orderProfit(order, items);
   const chat = inPerson ? null : whatsappLink(`Hello ${order.name}, this is ${shop.name} about your order ${number} (${statusLabels[order.status].toLowerCase()}). You can follow it here: ${orderUrl(order.token)}`, order.phone);
+  const feedback = await orderFeedback(order.id);
+  const ask = feedback && !feedback.given ? whatsappLink(`Hello ${order.name}, your ${shop.name} order ${number} was delivered. How did it go? You can rate it here, without an account: ${rateUrl(order.token)}`, order.phone) : null;
   const phoneNeeded = riderPhoneNeeded(order.delivery);
   const riderFields = (
     <>
@@ -62,6 +65,12 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
           <section className="panel"><h2>History</h2><ul className="mt-2 grid gap-1">{events.map((e) => <li key={e.id}><span className="text-muted">{formatDate(e.createdAt, true)}</span> {statusLabels[e.status]}{e.note ? `. ${e.note}` : ""}</li>)}</ul></section>
         </div>
         <div className="grid gap-4">
+          {feedback ? (
+            <section className="panel"><h2>Customer&apos;s rating</h2>
+              {feedback.given ? <><Stars value={feedback.given.rating} size={20} /><p className="text-sm text-muted">{formatDate(feedback.given.at)}</p>{feedback.given.body ? <p className="mt-2 whitespace-pre-line wrap-anywhere">{feedback.given.body}</p> : null}</> : <p>Not rated yet. The customer is asked on the order page.</p>}
+              {ask ? <a className="btn btn-line btn-small mt-4" href={ask} target="_blank" rel="noopener">Ask on WhatsApp</a> : null}
+            </section>
+          ) : null}
           <section className="panel">
             <h2>Customer</h2>
             <p className="mt-2">{order.name}{order.phone ? <><br /><a className="link" href={`tel:+${order.phone}`}>+{order.phone}</a></> : null}{order.otherPhone ? <><br /><a className="link" href={`tel:+${order.otherPhone}`}>+{order.otherPhone}</a></> : null}{order.email ? <><br /><a className="link break-all" href={`mailto:${order.email}`}>{order.email}</a></> : null}</p>

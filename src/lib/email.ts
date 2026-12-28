@@ -49,6 +49,12 @@ type Order = typeof orders.$inferSelect;
 type Item = typeof orderItems.$inferSelect;
 export const orderUrl = (token: string) => `${shop.url}/orders/${token}`;
 
+/** Where a customer rates a delivered order. It works without an account. */
+export const rateUrl = (token: string) => `${orderUrl(token)}#rate`;
+
+export const ratingEmail = (order: Order) =>
+  simpleEmail(order.email, `How was order ${orderNumber(order.number)}?`, `Hi ${order.name}, your order was delivered. Tell us how it went. It takes a minute, and you do not need an account.`, { label: "Rate your order", href: rateUrl(order.token) });
+
 export function orderConfirmationEmail(order: Order, items: Item[]): Email {
   const number = orderNumber(order.number);
   const rows: [string, string][] = [

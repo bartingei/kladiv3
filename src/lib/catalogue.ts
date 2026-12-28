@@ -1,8 +1,8 @@
-import { and, asc, desc, eq, exists, gt, gte, ilike, inArray, lte, ne, notInArray, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, exists, gt, gte, ilike, inArray, lte, notInArray, or, sql, type SQL } from "drizzle-orm";
 import { cache } from "react";
 import { conditions, departments, type Condition, type Department } from "@/config/shop";
 import { db } from "@/db";
-import { categories, orderItems, orders, products, reviews, user, variants, wishlistItems } from "@/db/schema";
+import { categories, orderItems, orders, products, variants, wishlistItems } from "@/db/schema";
 
 /** Everything is on one page. This only stops one page from growing without end. */
 export const PAGE_SIZE = 500;
@@ -177,16 +177,11 @@ export const getProduct = cache(async (slug: string) => {
   const [row] = await db.select({ product: products, category: categories }).from(products)
     .innerJoin(categories, eq(categories.id, products.categoryId)).where(and(eq(products.slug, slug), eq(products.active, true)));
   if (!row) return null;
-  const [options, published] = await Promise.all([
-    db.select().from(variants).where(and(eq(variants.productId, row.product.id), eq(variants.archived, false))),
-    db.select({ id: reviews.id, rating: reviews.rating, body: reviews.body, createdAt: reviews.createdAt, name: user.name })
-      .from(reviews).innerJoin(user, eq(user.id, reviews.userId))
-      .where(and(eq(reviews.productId, row.product.id), eq(reviews.status, "published"))).orderBy(desc(reviews.createdAt)).limit(50),
-  ]);
+  const options = await db.select().from(variants).where(and(eq(variants.productId, row.product.id), eq(variants.archived, false)));
   const order = sortSizes(options.map((o) => o.size));
   options.sort((a, b) => order.indexOf(a.size) - order.indexOf(b.size) || a.colour.localeCompare(b.colour));
   // The buying cost stays in the admin.
-  return { ...row.product, cost: undefined, costEstimated: undefined, category: row.category, variants: options, reviews: published };
+  return { ...row.product, cost: undefined, costEstimated: undefined, category: row.category, variants: options };
 });
 export type ProductDetail = NonNullable<Awaited<ReturnType<typeof getProduct>>>;
 
@@ -206,22 +201,6 @@ export async function recommend(seedIds: number[], limit: number): Promise<Produ
       + case when ${products.price} between s.price * 0.6 and s.price * 1.6 then 1 else 0 end), 0)
     from ${products} s where s.id in (${seeds}))`;
   return listProducts(notInArray(products.id, seedIds), [sql`${together} * 4 + ${similar} desc`, desc(products.createdAt)], limit);
-}
-
-export async function recalculateRating(productId: number) {
-  const [row] = await db.select({
-    average: sql<number>`coalesce(avg(${reviews.rating}), 0)`.mapWith(Number), count: sql<number>`count(*)`.mapWith(Number),
-  }).from(reviews).where(and(eq(reviews.productId, productId), eq(reviews.status, "published")));
-  await db.update(products).set({ ratingAverage: row.average, ratingCount: row.count }).where(eq(products.id, productId));
-}
-
-/** Only people who bought the product, and paid, can review it. */
-export async function reviewState(userId: string, productId: number): Promise<"can-review" | "reviewed" | "not-bought"> {
-  const [existing] = await db.select({ id: reviews.id }).from(reviews).where(and(eq(reviews.userId, userId), eq(reviews.productId, productId)));
-  if (existing) return "reviewed";
-  const [bought] = await db.select({ id: orderItems.id }).from(orderItems).innerJoin(orders, eq(orders.id, orderItems.orderId))
-    .where(and(eq(orders.userId, userId), eq(orderItems.productId, productId), sql`${orders.paidAt} is not null`, ne(orders.status, "cancelled"))).limit(1);
-  return bought ? "can-review" : "not-bought";
 }
 
 /** Sold-out pieces stay on a wish list, marked as sold out. */
