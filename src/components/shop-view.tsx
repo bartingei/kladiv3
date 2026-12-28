@@ -24,7 +24,7 @@ export async function ShopView({ params, category, title }: { params: RawParams;
       <section className="hero hero-shop min-h-[50dvh]">
         <h1>{filters.q ? <>Results for “{filters.q}”</> : title}</h1>
         <p>Streetwear Essentials, Unmatched Vibes</p>
-        <div className="glass-clear mt-6 w-full max-w-xl rounded-lg p-3"><SearchForm key={filters.q} defaultValue={filters.q} /></div>
+        <div className="glass-clear mt-6 w-full max-w-xl rounded-lg p-3 lg:hidden"><SearchForm key={filters.q} defaultValue={filters.q} /></div>
       </section>
       <nav aria-label="Breadcrumb" className="wrap pt-5 text-sm"><Link className="link" href="/">Home</Link> / {category || filters.q ? <><Link className="link" href="/shop">Shop</Link> / {filters.q ? "Search" : title}</> : "Shop"}</nav>
       <nav aria-label="Categories" className="wrap pt-4">

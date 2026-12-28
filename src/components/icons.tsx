@@ -1,8 +1,10 @@
 import {
-  FaBars, FaBell, FaBox, FaBoxOpen, FaChartLine, FaCheck, FaChevronDown, FaChevronLeft, FaChevronRight, FaClipboardList, FaCreditCard, FaEnvelope, FaHeart, FaHistory,
+  FaBars, FaBell, FaCcMastercard, FaCcVisa, FaChild, FaFacebookF, FaFemale, FaInstagram, FaLinkedinIn, FaMale, FaPhoneAlt, FaQuestionCircle, FaShoePrints, FaShoppingBag, FaTiktok, FaYoutube, FaLayerGroup, FaBox, FaBoxOpen, FaChartLine, FaCheck, FaChevronDown, FaChevronLeft, FaChevronRight, FaClipboardList, FaCreditCard, FaEnvelope, FaHeart, FaHistory,
   FaHome, FaMapMarkerAlt, FaMinus, FaMobileAlt, FaPaperPlane, FaPlus, FaRegHeart, FaRegStar, FaSearch, FaShippingFast, FaShoppingCart, FaSlidersH, FaStar, FaStarHalfAlt,
   FaStore, FaTag, FaTimes, FaTrash, FaTruck, FaTshirt, FaUser, FaUserShield, FaWarehouse, FaWhatsapp,
 } from "react-icons/fa";
+import { FaPersonDress, FaXTwitter } from "react-icons/fa6";
+import { GiMonclerJacket, GiTrousers } from "react-icons/gi";
 
 /** The same icon family as the original site (Font Awesome). They are decoration: the text or label beside them says what they do. */
 export {
@@ -11,6 +13,9 @@ export {
   FaMinus as MinusIcon, FaMobileAlt as PhoneIcon, FaPaperPlane as SendIcon, FaPlus as PlusIcon, FaSearch as SearchIcon, FaShippingFast as ShippingIcon, FaShoppingCart as CartIcon,
   FaSlidersH as FilterIcon, FaStore as StoreIcon, FaTag as TagIcon, FaTimes as CloseIcon, FaTrash as TrashIcon, FaTruck as TruckIcon, FaTshirt as ShirtIcon, FaUser as UserIcon,
   FaUserShield as AdminIcon, FaWarehouse as StockIcon, FaWhatsapp as WhatsAppIcon,
+  FaCcMastercard as MastercardIcon, FaCcVisa as VisaIcon, FaChild as KidsIcon, FaFacebookF as FacebookIcon, FaFemale as WomenIcon, FaInstagram as InstagramIcon, FaLayerGroup as SetsIcon, FaLinkedinIn as LinkedInIcon,
+  FaMale as MenIcon, FaPersonDress as DressIcon, FaPhoneAlt as CallIcon, FaQuestionCircle as HelpIcon, FaShoePrints as ShoesIcon, FaShoppingBag as BagIcon, FaTiktok as TikTokIcon, FaXTwitter as XIcon, FaYoutube as YouTubeIcon,
+  GiMonclerJacket as JacketIcon, GiTrousers as TrousersIcon,
 };
 
 export const HeartIcon = ({ filled = false }) => (filled ? <FaHeart size={18} /> : <FaRegHeart size={18} />);

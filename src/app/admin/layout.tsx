@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { signOut } from "@/actions/auth";
 import { AdminNav } from "@/components/admin/nav";
+import { Logo } from "@/components/logo";
 import { shop } from "@/config/shop";
 import { todo } from "@/lib/analytics";
 import { requireAdmin } from "@/lib/session";
@@ -15,7 +16,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[14rem_1fr]">
       <header className="bg-dark text-white lg:min-h-dvh">
-        <div className="flex items-center justify-between gap-4 px-4 py-3"><Link href="/admin" className="text-2xl font-bold text-gold">{shop.name} admin</Link></div>
+        <div className="flex items-center justify-between gap-4 px-4 py-3"><Link href="/admin" className="flex items-end gap-2 font-bold text-white"><Logo className="h-9" hanger="text-gold" /> Admin</Link></div>
         <AdminNav items={[
           { href: "/admin", label: "Dashboard" }, { href: "/admin/orders", label: "Orders", count: t.toPack + t.toShip + t.refunds }, { href: "/admin/products", label: "Products" },
           { href: "/admin/inventory", label: "Stock" }, { href: "/admin/promotions", label: "Promotions" }, { href: "/admin/reviews", label: "Reviews", count: t.reviews },

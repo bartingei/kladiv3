@@ -33,7 +33,7 @@ export default async function HomePage() {
           Our mission is to promote sustainability by giving pre-loved items a new life.
         </p>
         <div className="glass-clear mt-8 grid w-full max-w-xl gap-3 rounded-lg p-4">
-          <SearchForm />
+          <div className="lg:hidden"><SearchForm /></div>
           <nav aria-label="Shop for" className="grid grid-cols-3 gap-2">
             {people.map((d) => <Link key={d} href={`/shop?department=${d}`} className="chip chip-clear justify-center">{departments[d]}</Link>)}
           </nav>
@@ -64,7 +64,7 @@ export default async function HomePage() {
         </section>
       ) : null}
 
-      <section aria-label="About us" className="mx-5 mt-14 grid content-center gap-5 rounded-tl-[6rem] rounded-br-[6rem] bg-ground shadow-raised px-10 py-14 md:mx-8 md:min-h-[21.875rem] md:rounded-tl-[21.875rem] md:rounded-br-[21.875rem] md:px-24">
+      <section id="about" aria-label="About us" className="scroll-mt-20 mx-5 mt-14 grid content-center gap-5 rounded-tl-[6rem] rounded-br-[6rem] bg-ground shadow-raised px-10 py-14 md:mx-8 md:min-h-[21.875rem] md:rounded-tl-[21.875rem] md:rounded-br-[21.875rem] md:px-24">
         <div><h2 className="text-[1.17rem] text-red">Our Mission</h2><p>To empower self-expression through bold, sustainable fashion that speaks without words.</p></div>
         <div><h2 className="text-[1.17rem] text-red">Our Vision</h2><p>To become a leading force in urban fashion, known for creativity, sustainability, and authenticity worldwide.</p></div>
       </section>

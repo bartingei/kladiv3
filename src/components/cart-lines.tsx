@@ -30,7 +30,7 @@ export function CartLine({ line }: { line: Line }) {
             <span className="min-w-8 text-center font-semibold tabular-nums" aria-live="polite">{line.quantity}</span>
             <button className={button} name="quantity" value={line.quantity + 1} disabled={pending || line.quantity >= line.stock} aria-label={`One more ${line.name}`}><PlusIcon size={13} /></button>
           </div>
-          <button name="quantity" value="0" disabled={pending} className="inline-flex min-h-11 items-center gap-1.5 rounded-md raised px-3 font-bold text-red transition-shadow active:shadow-pressed" aria-label={`Remove ${line.name}`}><TrashIcon /> Remove</button>
+          <button name="quantity" value="0" disabled={pending} className="knob text-red!" aria-label={`Remove ${line.name}`} title="Remove"><TrashIcon size={18} /></button>
         </div>
         <FormMessage state={state} />
       </form>

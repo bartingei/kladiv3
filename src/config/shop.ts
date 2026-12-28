@@ -11,6 +11,17 @@ export const shop = {
   /** Digits only, with country code, for example 254712345678. Leave empty to hide WhatsApp. */
   whatsapp: (process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "").replace(/\D/g, ""),
   supportEmail: process.env.SUPPORT_EMAIL || "",
+  /** For the footer. Each line or icon is left out while it is empty. */
+  phone: process.env.SHOP_PHONE || "",
+  address: process.env.SHOP_ADDRESS || "",
+  social: {
+    facebook: process.env.SHOP_FACEBOOK_URL || "",
+    instagram: process.env.SHOP_INSTAGRAM_URL || "",
+    x: process.env.SHOP_X_URL || "",
+    youtube: process.env.SHOP_YOUTUBE_URL || "",
+    linkedin: process.env.SHOP_LINKEDIN_URL || "",
+    tiktok: process.env.SHOP_TIKTOK_URL || "",
+  },
   timeZone: "Africa/Nairobi",
   /** An order that is not paid within this time is cancelled and its items go back on sale. */
   holdMinutes: 30,
