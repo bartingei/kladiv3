@@ -1,21 +1,22 @@
 ## Design
 
-The shop is the original Kladi site, from the `src` folder of the Kladi 2.0 repository (its colours, type, photos and layout). The owner tried neumorphic surfaces and asked to go back to the original style, so do not bring them back. Check new pages against it (`Home`, `Shop`, `Cart`, `Contact`, `Login`, `LandingPage`).
+The shop is the original Kladi site, from the `src` folder of the Kladi 2.0 repository (its colours, type, photos and layout) with neumorphic surfaces. The owner asked for both, so check new pages against it (`Home`, `Shop`, `Cart`, `Contact`, `Login`, `LandingPage`) and do not bring in another style.
 
 - Tokens and shared classes are in `src/app/globals.css`, starting from the original values.
 - Figtree everywhere (`src/app/fonts`, the owner asked for a better font than the original Arial). Only photo headings are in capitals. All text needs a contrast of at least 4.5 to 1.
-- All items are on one page, `/`, straight under a short photo heading. There is no separate welcome page, and `/shop` without filters goes to `/`. `/shop?...` and `/shop/<category>` only show searches and filters, without page numbers. Do not bring back "View more".
-- The logo opens the items (`LogoLink`), not the top of the page.
+- All items are on one page: the home page lists everything in stock and `/shop` has no page numbers. Do not bring back "View more".
 - Colours: a product keeps one photo per colour in `colourImages`. Only colours in stock can be picked, and picking one changes the photo.
 - Checkout follows Jumia (delivery details, then payment, with the summary beside them) and has its own quiet header. There are no pickup stations: the map works but says they are coming soon. Never show made-up stations.
 - Sign-up and login: a photo beside the form, Google first, then email.
 - The logo is `Logo` in `src/components/logo.tsx`: the name in rounded lines, with a clothes hanger for the A. The browser tab icon (`src/app/icon.svg`) is the hanger alone.
 - The header (search bar, Account and Help lists, a row of departments that open lists on hover) and the footer (link columns) follow Jumia's layout, at the owner's request. The lists come from `src/lib/menu.ts` and only offer what is in stock. On phones they are in the menu sheet.
 - Footer contacts and social icons come from `src/config/shop.ts` and stay hidden until they are set. Do not make up links or addresses.
-- Gold for the name, the navigation, page titles and prices. Green for adding to the cart and paying. Other buttons are dark gold with white text, and choices like the categories are grey until chosen. Indigo only for sending the contact form and the newsletter form.
-- White pages. White cards and panels with a simple drop shadow (`card`, `panel`). Fields and options have a visible edge, and a chosen option gets a gold edge. Text on white uses `gold-dark`, `price` or `muted`, never `gold`.
-- See-through black header with gold links, dark grey footer, dark fades over shop photos.
-- Glass (`glass-dark`, `glass`, `glass-clear`) goes on the header, sheets, pop-ups, and things that sit on a photo. Not on plain pages.
+- Gold for the name, the navigation, page titles and prices. Green for adding to the cart and paying. Other buttons are grey with dark gold text. Indigo only for sending the contact form and the newsletter form.
+- Neumorphism: the page and everything on it share one pale grey (`ground`). A light shadow above and a dark one below raise cards, panels and buttons (`raised`, `card`, `panel`, `chip`, `knob`, `option`, `btn`). Fields, photo wells, chosen options and pushed buttons are pressed in (`pressed`, `field`, `well`). Do not put white boxes or plain drop shadows on the page.
+- Soft shadows alone are hard to see, so fields keep a visible edge, a chosen option gets a gold edge, and text on the grey uses `gold-dark`, `price` or `muted`, never `gold`.
+- The soft shadows only work on the grey. On photos, dark areas and dialogs, use glass or flat surfaces (`on-dark` switches the buttons and fields).
+- Frosted light header, dark grey footer, dark fades over shop photos.
+- Glass (`glass`, `glass-light`, `glass-clear`) goes on the header, sheets, pop-ups, and things that sit on a photo. Not on plain pages.
 - Icons come from `src/components/icons.tsx` (Font Awesome through react-icons, as on the original). Counts sit in a small round badge, never in brackets.
 - Product photos are shown whole in a square.
 - Different from the original on purpose: pale buttons are darker so their white text can be read, tap targets are at least 44px, and phones get a menu button because the links did not fit.

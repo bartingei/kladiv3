@@ -1,41 +1,43 @@
 @import "tailwindcss";
 
-/* The look of the original Kladi site (Kladi 2.0): white pages, white cards with simple shadows, a black bar and gold. See CLAUDE.md. */
+/* The original Kladi site (Kladi 2.0) in soft, neumorphic surfaces: everything is one pale grey, raised or pressed by a light and a dark shadow. See CLAUDE.md. */
 @theme {
   --font-sans: var(--font-figtree), Arial, Helvetica, sans-serif;
   --font-hero: var(--font-sans);
   --color-*: initial;
   --color-white: #ffffff;
-  --color-ground: #f5f5f5;
-  --color-line: #dddddd;
-  --color-edge: #8a8a8a;
-  --color-ink: #111111;
-  --color-muted: #555555;
+  --color-ground: #e8eaee;
+  --color-line: #c8ccd4;
+  --color-edge: #858b95;
+  --color-ink: #1a1d23;
+  --color-muted: #4a4f59;
   --color-dark: #333333;
   --color-gold: rgb(223, 165, 19);
-  --color-gold-dark: #926800;
-  --color-price: #926800;
+  --color-gold-dark: #855800;
+  --color-price: #7a5000;
   --color-green: #157f3f;
   --color-green-dark: #0f6531;
-  --color-green-soft: rgb(227, 238, 228);
+  --color-green-soft: #d6ecdd;
   --color-indigo: #4f46e5;
   --color-indigo-dark: #4338ca;
   --color-red: #b71f1f;
   --color-red-soft: #f6dfe0;
   --radius-*: initial;
   --radius-sm: 5px;
-  --radius-md: 8px;
-  --radius-lg: 12px;
+  --radius-md: 12px;
+  --radius-lg: 20px;
   --radius-full: 999px;
   --shadow-*: initial;
-  --shadow-card: 0 2px 10px rgba(0, 0, 0, .1);
-  --shadow-lift: 0 12px 24px rgba(0, 0, 0, .18);
-  --shadow-panel: 5px 5px 15px rgba(0, 0, 0, .2);
+  --shadow-raised: 7px 7px 16px #c2c6ce, -7px -7px 16px #ffffff;
+  --shadow-lift: 10px 10px 24px #b8bcc5, -8px -8px 20px #ffffff;
+  --shadow-soft: 4px 4px 9px #c2c6ce, -4px -4px 9px #ffffff;
+  --shadow-pressed: inset 4px 4px 8px #c2c6ce, inset -4px -4px 8px #ffffff;
+  --shadow-float: 0 4px 14px rgba(0, 0, 0, .3);
 }
 
 @layer base {
   html { color-scheme: light; -webkit-text-size-adjust: 100%; scroll-padding-top: 5rem; }
-  body { background: #fff; color: var(--color-ink); font-family: var(--font-sans); font-size: 1rem; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+  body { background: var(--color-ground); color: var(--color-ink); font-family: var(--font-sans); font-size: 1rem; line-height: 1.5; -webkit-font-smoothing: antialiased; }
   h1, h2, h3 { font-weight: 750; line-height: 1.2; letter-spacing: -.012em; text-wrap: balance; }
   h1 { font-size: 2rem; }
   h2 { font-size: 1.5rem; }
@@ -47,8 +49,11 @@
 }
 
 @utility wrap { width: 100%; max-width: 75rem; margin-inline: auto; padding-inline: 1.25rem; }
-/* The see-through black of the header. */
-@utility glass-dark { background: rgba(0, 0, 0, .85); backdrop-filter: blur(14px) saturate(1.4); }
+/* The two states of the soft look. */
+@utility raised { background: var(--color-ground); box-shadow: var(--shadow-soft); }
+@utility pressed { background: var(--color-ground); box-shadow: var(--shadow-pressed); }
+/* The header: the page colour, slightly see-through. */
+@utility glass-light { background: rgba(232, 234, 238, .86); backdrop-filter: blur(14px) saturate(1.5); border-bottom: 1px solid rgba(255, 255, 255, .7); }
 /* Frosted white, for controls and cards that sit on a photo or over the page. */
 @utility glass { background: rgba(255, 255, 255, .82); backdrop-filter: blur(14px) saturate(1.5); border: 1px solid rgba(255, 255, 255, .7); box-shadow: 0 4px 18px rgba(0, 0, 0, .14); }
 /* Clear glass with white text, only on the dark photos. */
@@ -58,51 +63,73 @@
   /* Photos behind a dark fade, with the gold name on top. */
   .hero { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 3rem 1.25rem; color: #fff; background: linear-gradient(rgba(0, 0, 0, .8), rgba(0, 0, 0, .4)), var(--photo-phone) center / cover no-repeat; }
   .hero h1 { padding: 1.25rem; color: var(--color-gold); font-family: var(--font-hero); font-size: clamp(2.25rem, 6vw, 3.5rem); font-weight: 800; letter-spacing: 0; text-align: center; text-transform: uppercase; text-shadow: 2px 2px 10px rgba(0, 0, 0, .5); }
+  .hero-store { --photo: url("/images/store.webp"); --photo-phone: url("/images/store-phone.webp"); }
   .hero-shop { --photo: url("/images/shop.webp"); --photo-phone: url("/images/shop-phone.webp"); }
   @media (min-width: 48rem) {
     .hero { background-image: linear-gradient(rgba(0, 0, 0, .8), rgba(0, 0, 0, .4)), var(--photo); }
   }
 
+  /* A photo strip across the page. */
+  .photo-band { background: linear-gradient(rgba(0, 0, 0, .65), rgba(0, 0, 0, .65)), var(--photo-phone) center / cover no-repeat; }
+  @media (min-width: 48rem) { .photo-band { background-image: linear-gradient(rgba(0, 0, 0, .65), rgba(0, 0, 0, .65)), var(--photo) } }
+
   .page-title { margin-bottom: 1.875rem; color: var(--color-gold-dark); font-size: clamp(2rem, 5vw, 2.5rem); text-align: center; }
 
-  .btn { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 2.75rem; padding: .5rem 1.25rem; border-radius: var(--radius-md); color: #fff; font-size: .9375rem; font-weight: 700; text-align: center; text-transform: uppercase; transition: background-color .3s ease; }
-  .btn:disabled { background: #666; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 2.75rem; padding: .5rem 1.25rem; border-radius: var(--radius-md); color: #fff; font-size: 1rem; font-weight: 650; text-align: center; box-shadow: var(--shadow-soft), inset 1px 1px 1px rgba(255, 255, 255, .35); transition: background-color .2s ease, box-shadow .2s ease; }
+  .btn:active:not(:disabled) { box-shadow: inset 4px 4px 8px rgba(0, 0, 0, .3), inset -3px -3px 7px rgba(255, 255, 255, .15); }
+  .btn:disabled { background: var(--color-ground); color: var(--color-muted); box-shadow: var(--shadow-pressed); }
   .btn-buy { background: var(--color-green); }
   .btn-buy:hover:not(:disabled) { background: var(--color-green-dark); }
-  .btn-line { background: var(--color-gold-dark); }
-  .btn-line:hover:not(:disabled) { background: #6f4e00; }
+  .btn-line { background: var(--color-ground); color: var(--color-gold-dark); }
+  .btn-line:hover:not(:disabled) { color: var(--color-ink); }
+  .btn-line:active:not(:disabled), .btn-line[aria-pressed="true"] { box-shadow: var(--shadow-pressed); }
   .btn-send { background: var(--color-indigo); }
   .btn-send:hover:not(:disabled) { background: var(--color-indigo-dark); }
-  .btn-plain { background: #fff; color: var(--color-ink); border: 1px solid var(--color-edge); text-transform: none; }
-  .btn-plain:hover:not(:disabled) { background: var(--color-ground); }
-  .btn-small { font-size: .8125rem; padding-inline: .875rem; }
-  .field { display: block; width: 100%; min-height: 2.875rem; padding: .625rem .75rem; background: #fff; color: var(--color-ink); border: 1px solid var(--color-edge); border-radius: var(--radius-md); font-size: 1rem; font-weight: 400; }
+  .btn-plain { background: #fff; color: var(--color-ink); border: 1px solid var(--color-edge); box-shadow: none; }
+  .btn-plain:hover:not(:disabled) { background: #f4f5f7; }
+  .btn-small { font-size: .9375rem; padding-inline: .875rem; }
+  .field { display: block; width: 100%; min-height: 2.875rem; padding: .625rem .75rem; background: var(--color-ground); color: var(--color-ink); border: 1px solid var(--color-edge); box-shadow: var(--shadow-pressed); border-radius: var(--radius-md); font-size: 1rem; font-weight: 400; }
   textarea.field { min-height: 7rem; }
   .label { display: block; margin-bottom: .375rem; font-size: .9375rem; font-weight: 600; }
   .link { text-decoration: underline; text-underline-offset: 3px; }
   .link:hover { color: var(--color-gold-dark); }
-  .panel { padding: 1.25rem; background: #fff; border-radius: var(--radius-lg); box-shadow: var(--shadow-panel); }
+  .panel { padding: 1.25rem; background: var(--color-ground); border-radius: var(--radius-lg); box-shadow: var(--shadow-raised); }
   .panel > h2:first-child, .panel > legend:first-child { margin-bottom: 1rem; color: var(--color-gold-dark); font-size: 1.5rem; font-weight: 700; text-align: center; }
 
-  .chip { display: inline-flex; align-items: center; gap: .5rem; min-height: 2.75rem; padding: 0 .875rem; border-radius: var(--radius-md); background: #666; color: #fff; font-weight: 700; transition: background-color .3s ease; }
-  .chip:hover { background: var(--color-dark); }
-  .chip[aria-pressed="true"], .chip[aria-current="page"], .chip[aria-expanded="true"] { background: var(--color-gold-dark); }
-  /* A choice made with a radio button or checkbox. */
-  .option { border: 2px solid var(--color-line); border-radius: var(--radius-md); background: #fff; transition: border-color .2s ease; }
-  .option:hover { border-color: var(--color-edge); }
-  .option:has(:checked) { border-color: var(--color-gold-dark); background: #fdf6e3; }
+  .chip { display: inline-flex; align-items: center; gap: .5rem; min-height: 2.75rem; padding: 0 .875rem; border-radius: var(--radius-md); background: var(--color-ground); color: var(--color-dark); font-weight: 700; box-shadow: var(--shadow-soft); transition: box-shadow .2s ease, color .2s ease; }
+  .chip:hover { color: var(--color-gold-dark); }
+  .chip:active, .chip[aria-pressed="true"], .chip[aria-current="page"], .chip[aria-expanded="true"] { color: var(--color-gold-dark); box-shadow: var(--shadow-pressed); }
+  /* A choice made with a radio button or checkbox: raised, and pressed with a gold edge once chosen. */
+  .option { border: 2px solid transparent; border-radius: var(--radius-md); background: var(--color-ground); box-shadow: var(--shadow-soft); transition: box-shadow .2s ease; }
+  .option:has(:checked) { border-color: var(--color-gold-dark); color: var(--color-gold-dark); box-shadow: var(--shadow-pressed); }
   .option:has(:focus-visible) { outline: 3px solid var(--color-indigo); outline-offset: 2px; }
   /* Small square or round buttons that hold one icon. */
-  .knob { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border: 1px solid var(--color-line); border-radius: var(--radius-md); background: #fff; color: var(--color-dark); transition: border-color .2s ease, color .2s ease; }
-  .knob:hover:not(:disabled) { border-color: var(--color-gold-dark); color: var(--color-gold-dark); }
-  .knob:disabled { color: #999; }
-  /* Holds a product photo, shown whole. */
-  .well { position: relative; overflow: hidden; aspect-ratio: 1; background: #fff; }
+  .knob { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: var(--radius-md); background: var(--color-ground); color: var(--color-dark); box-shadow: var(--shadow-soft); transition: box-shadow .2s ease, color .2s ease; }
+  .knob:hover:not(:disabled) { color: var(--color-gold-dark); }
+  .knob:active:not(:disabled), .knob[aria-pressed="true"] { box-shadow: var(--shadow-pressed); }
+  .knob:disabled { color: #8d929b; box-shadow: none; }
+  /* A dip that holds a photo. Multiplying drops the white behind product photos. */
+  .well { position: relative; overflow: hidden; aspect-ratio: 1; border-radius: var(--radius-md); background: var(--color-ground); box-shadow: var(--shadow-pressed); }
+  .well img { padding: .5rem; border-radius: var(--radius-lg); mix-blend-mode: multiply; }
+  .chip-clear { background: rgba(255, 255, 255, .14); color: #fff; border: 1px solid rgba(255, 255, 255, .3); box-shadow: none; }
+  .chip-clear:hover { background: rgba(255, 255, 255, .28); color: #fff; }
 
   /* Product cards. */
-  .card { display: flex; flex-direction: column; overflow: hidden; background: #fff; border-radius: var(--radius-lg); box-shadow: var(--shadow-card); transition: transform .25s ease, box-shadow .25s ease; }
-  .card:hover { transform: translateY(-6px); box-shadow: var(--shadow-lift); }
+  .card { display: flex; flex-direction: column; overflow: hidden; background: var(--color-ground); border-radius: var(--radius-lg); box-shadow: var(--shadow-raised); transition: transform .25s ease, box-shadow .25s ease; }
+  .card:hover { transform: translateY(-4px); box-shadow: var(--shadow-lift); }
 
+  /* The list of all items, narrowed to one person by DepartmentFilter. */
+  [data-show="women"] [data-for]:not([data-for~="women"]), [data-show="men"] [data-for]:not([data-for~="men"]), [data-show="kids"] [data-for]:not([data-for~="kids"]) { display: none; }
+
+  /* Over photos and dark areas the soft shadows do not work, so things there are glass or flat. */
+  .glass-cards .card { background: rgba(240, 242, 245, .86); backdrop-filter: blur(14px) saturate(1.4); border: 1px solid rgba(255, 255, 255, .6); box-shadow: 0 6px 20px rgba(0, 0, 0, .3); }
+  .glass-cards .well { background: #fff; box-shadow: inset 2px 2px 6px rgba(0, 0, 0, .15); }
+  :is(.hero, .photo-band, .on-dark, dialog, .buy-bar) .btn { box-shadow: none; }
+  :is(.hero, .photo-band, .on-dark, dialog, .buy-bar) .field { background: #fff; border-color: transparent; box-shadow: none; }
+  :is(.hero, .photo-band, .on-dark) .btn-line { background: var(--color-gold-dark); color: #fff; }
+  :is(.hero, .photo-band, .on-dark) .btn-line:hover:not(:disabled) { background: #6b4700; color: #fff; }
+  .photo-band .knob { background: rgba(255, 255, 255, .85); box-shadow: none; }
+  .photo-band .knob:disabled { opacity: .5; }
   /* Room for the buy bar on phones, so it never covers the end of the page. */
   body:has(.buy-bar) { padding-bottom: 5rem; }
   @media (min-width: 64rem) { body:has(.buy-bar) { padding-bottom: 0; } }

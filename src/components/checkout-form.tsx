@@ -27,7 +27,7 @@ function PhoneField({ id, label, required = false, defaultValue, problem }: { id
     <div>
       <label className="label" htmlFor={id}>{label}</label>
       <div className="flex items-center gap-2">
-        <span className="bg-ground grid min-h-[2.875rem] place-items-center rounded-md px-3 font-semibold">+254</span>
+        <span className="pressed grid min-h-[2.875rem] place-items-center rounded-md px-3 font-semibold">+254</span>
         <input id={id} name={id} type="tel" inputMode="tel" autoComplete={required ? "tel-national" : "off"} required={required} defaultValue={defaultValue} placeholder="712 345 678" className="field" aria-invalid={!!problem} aria-describedby={problem ? `${id}-problem` : undefined} />
       </div>
       {problem ? <p id={`${id}-problem`} role="alert" className="mt-1 text-sm text-red">{problem}</p> : null}
@@ -36,7 +36,7 @@ function PhoneField({ id, label, required = false, defaultValue, problem }: { id
 }
 
 function StepTitle({ n, done, muted, children }: { n: number; done?: boolean; muted?: boolean; children: ReactNode }) {
-  return <h2 className={`flex items-center gap-3 text-xl ${muted ? "text-muted" : ""}`}><span className={`grid size-8 place-items-center rounded-full text-base ${done ? "bg-green text-white" : muted ? "bg-ground" : "bg-gold text-ink"}`}>{done ? <CheckIcon size={14} /> : n}</span>{children}</h2>;
+  return <h2 className={`flex items-center gap-3 text-xl ${muted ? "text-muted" : ""}`}><span className={`grid size-8 place-items-center rounded-full text-base ${done ? "bg-green text-white" : muted ? "pressed" : "bg-gold text-ink"}`}>{done ? <CheckIcon size={14} /> : n}</span>{children}</h2>;
 }
 
 function Voucher({ code }: { code: string | null }) {
@@ -104,7 +104,7 @@ export function CheckoutForm({ lines, methods, defaults, subtotal, discount, pro
               <div id="way" role="tabpanel" aria-labelledby={`tab-${tab}`}>
                 {tab === "pickup" ? (
                   <div className="grid justify-items-center gap-3 px-2 py-6 text-center">
-                    <span className="border border-line bg-white grid size-16 place-items-center rounded-full text-2xl text-gold-dark"><PinIcon /></span>
+                    <span className="raised grid size-16 place-items-center rounded-full text-2xl text-gold-dark"><PinIcon /></span>
                     <h3>Pickup stations are coming soon</h3>
                     <p className="max-w-md text-muted">We do not have any yet. You can look around the map, and use door delivery for this order.</p>
                     <div className="mt-2 flex flex-wrap justify-center gap-3"><PickupMap onUseDoor={() => setTab("door")} /><button type="button" className="btn btn-buy" onClick={() => setTab("door")}><TruckIcon /> Use door delivery</button></div>

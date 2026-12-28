@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { db } from "@/db";
 import { variants } from "@/db/schema";
-import { filterOptions, getCategories, newArrivals, parseFilters, recommend, reviewState, searchProducts } from "@/lib/catalogue";
+import { everythingInStock, filterOptions, getCategories, newArrivals, parseFilters, recommend, reviewState, searchProducts } from "@/lib/catalogue";
 import { placeOrder, recordPaymentSuccess } from "@/lib/orders";
 import { eq } from "drizzle-orm";
 import { user } from "@/db/schema";
@@ -52,7 +52,7 @@ describe("search, filters and sorting", () => {
     const { product, variant } = await makeProduct({ name: "Two Tone" });
     await db.update(variants).set({ colour: "Navy" }).where(eq(variants.id, variant.id));
     await db.insert(variants).values({ productId: product.id, size: "M", colour: "White", sku: "gone", stock: 0 });
-    expect((await newArrivals(50)).find((p) => p.name === "Two Tone")).toMatchObject({ colours: ["Navy"] });
+    expect((await everythingInStock()).find((p) => p.name === "Two Tone")).toMatchObject({ colours: ["Navy"] });
   });
   it("ignores nonsense in the address", () => {
     expect(parseFilters({ sort: "constructor", department: "toString", min: "-5", page: "x" })).toMatchObject({ sort: "newest", department: [], min: null, page: 1 });

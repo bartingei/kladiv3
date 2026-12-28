@@ -50,7 +50,7 @@ export function BuyBox({ variants, name, price, colour, onColour, inCart }: { va
   // A size that is not left in the chosen colour stops being chosen.
   const size = picked && (!colour || buyable.some((v) => v.size === picked && v.colour === colour)) ? picked : null;
   const chosen = variants.find((v) => v.size === size && (colours.length ? v.colour === colour : true));
-  if (!buyable.length) return <p className="bg-ground rounded-md p-4 text-center font-bold">Sold out</p>;
+  if (!buyable.length) return <p className="pressed rounded-md p-4 text-center font-bold">Sold out</p>;
   const missing = colours.length && !colour ? "Choose a colour" : !size ? "Choose a size" : null;
   const quantity = chosen ? (inCart[chosen.id] ?? 0) : 0;
   return (

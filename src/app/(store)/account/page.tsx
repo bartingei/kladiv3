@@ -23,14 +23,14 @@ export default async function AccountPage() {
       {mine.length ? (
         <ul className="panel mt-4">
           {mine.map((o) => (
-            <li key={o.id} className="relative grid grid-cols-[1fr_auto] items-center gap-x-4 border-b border-line py-4 px-3 hover:bg-ground rounded-md">
+            <li key={o.id} className="relative grid grid-cols-[1fr_auto] items-center gap-x-4 border-b border-line py-4 px-3 hover:shadow-pressed rounded-md">
               <Link className="font-bold after:absolute after:inset-0" href={`/orders/${o.token}`}>{orderNumber(o.number)}</Link>
               <span className="font-medium tabular-nums">{money(o.total)}</span>
               <span className="text-sm text-muted">{formatDate(o.createdAt)}</span><span className="text-sm">{statusLabels[o.status]}</span>
             </li>
           ))}
         </ul>
-      ) : <p className="mt-3">You have not ordered anything yet. <Link className="link" href="/#items">See what is new</Link></p>}
+      ) : <p className="mt-3">You have not ordered anything yet. <Link className="link" href="/shop">See what is new</Link></p>}
     </div>
   );
 }

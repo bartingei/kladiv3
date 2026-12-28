@@ -9,7 +9,7 @@ import { GoogleIcon } from "./icons";
 export function AuthPage({ title, intro, children, next, google = false }: { title: string; intro?: string; children: ReactNode; next?: string; google?: boolean }) {
   return (
     <div className="wrap grid items-center py-8 lg:py-14">
-      <div className="mx-auto grid w-full max-w-md overflow-hidden rounded-lg shadow-panel lg:max-w-[64rem] lg:grid-cols-2">
+      <div className="mx-auto grid w-full max-w-md overflow-hidden rounded-lg shadow-raised lg:max-w-[64rem] lg:grid-cols-2">
         <div className="relative hidden min-h-[40rem] lg:block">
           <Image src="/images/account.webp" alt="" fill preload sizes="(min-width: 1024px) 512px, 1px" className="object-cover" />
           <p className="absolute inset-x-0 top-0 p-10 text-3xl font-bold leading-tight text-ink">Good clothes deserve<br />another wardrobe.</p>

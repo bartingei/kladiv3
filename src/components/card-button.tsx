@@ -18,7 +18,7 @@ export function CardButton({ variantId, href, name, stock, lines }: { variantId:
       </div>
     );
   }
-  if (!stock) return <p className="bg-ground grid min-h-11 place-items-center rounded-md font-bold text-muted">Sold out</p>;
+  if (!stock) return <p className="pressed grid min-h-11 place-items-center rounded-md font-bold text-muted">Sold out</p>;
   if (!variantId) return <Link href={href} aria-label={`Choose options for ${name}`} className="btn btn-buy btn-small w-full px-1!"><CartIcon className="max-sm:hidden" /> Choose options</Link>;
   return (
     <form action={dispatch}>

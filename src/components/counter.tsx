@@ -12,7 +12,7 @@ export function Counter({ variantId, name, quantity, stock, option }: { variantI
   return (
     <form action={dispatch}>
       <input type="hidden" name="variantId" value={variantId} />
-      <div className="flex items-center justify-between overflow-hidden rounded-md bg-green font-bold text-white">
+      <div className="flex items-center justify-between overflow-hidden rounded-md bg-green font-bold text-white shadow-soft">
         <button className={step} name="quantity" value={quantity - 1} disabled={pending} aria-label={`One less ${name}`}>{quantity > 1 ? <MinusIcon size={13} /> : <TrashIcon size={14} />}</button>
         <span className="flex items-center gap-1.5 tabular-nums" aria-live="polite"><CartIcon /> {quantity}<span className="sr-only"> in your cart</span>{option ? <span className="text-sm font-medium">{option}</span> : null}</span>
         <button className={step} name="quantity" value={quantity + 1} disabled={pending || quantity >= stock} aria-label={`One more ${name}`}><PlusIcon size={13} /></button>

@@ -12,7 +12,7 @@ export function Gallery({ images, current, onPick, name }: { images: string[]; c
       {images.length > 1 ? (
         <ul className="mt-3 flex gap-2 overflow-x-auto p-2 lg:mt-0 lg:flex-col">
           {images.map((src, i) => (
-            <li key={src}><button type="button" aria-label={`Photo ${i + 1}`} aria-current={src === current} onClick={() => onPick(src)} className="border border-line bg-white relative block size-20 overflow-hidden rounded-md aria-[current=true]:ring-2 aria-[current=true]:ring-gold-dark"><Image src={src} alt="" fill sizes="80px" className="object-contain p-1.5 mix-blend-multiply" /></button></li>
+            <li key={src}><button type="button" aria-label={`Photo ${i + 1}`} aria-current={src === current} onClick={() => onPick(src)} className="raised relative block size-20 overflow-hidden rounded-md aria-[current=true]:ring-2 aria-[current=true]:ring-gold-dark"><Image src={src} alt="" fill sizes="80px" className="object-contain p-1.5 mix-blend-multiply" /></button></li>
           ))}
         </ul>
       ) : null}

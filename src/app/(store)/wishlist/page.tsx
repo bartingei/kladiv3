@@ -14,7 +14,7 @@ export default async function WishlistPage() {
     <div className="py-11">
       <h1 className="page-title">Wish list</h1>
       <CartTabs current="wishlist" />
-      {products.length ? <ProductGrid products={products} /> : <div className="wrap"><div className="panel p-12 text-center"><p className="text-lg">Tap the heart on a piece to keep it here.</p><Link href="/#items" className="btn btn-line mt-5">Find something</Link></div></div>}
+      {products.length ? <ProductGrid products={products} /> : <div className="wrap"><div className="panel p-12 text-center"><p className="text-lg">Tap the heart on a piece to keep it here.</p><Link href="/shop" className="btn btn-line mt-5">Find something</Link></div></div>}
     </div>
   );
 }

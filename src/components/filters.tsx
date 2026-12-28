@@ -69,7 +69,7 @@ export function SortSelect({ sorts, value, path }: { sorts: Option[]; value: str
   return (
     <label className="flex items-center gap-2">
       <span className="font-bold max-sm:sr-only">Sort</span>
-      <select className="min-h-11 max-w-40 border border-line bg-white rounded-md px-3 font-bold" value={value} onChange={(e) => {
+      <select className="min-h-11 max-w-40 raised rounded-md px-3 font-bold" value={value} onChange={(e) => {
         const next = new URLSearchParams(params);
         next.set("sort", e.target.value);
         next.delete("page");

@@ -64,7 +64,7 @@ export default async function ProductPage({ params, searchParams }: Props) {
         ],
       }} />
       <RememberView id={product.id} />
-      <nav aria-label="Breadcrumb" className="wrap flex min-h-11 items-center gap-1.5 pt-4"><Link className="link" href="/#items">All items</Link> / <Link className="link" href={`/shop/${product.category.slug}`}>{product.category.name}</Link></nav>
+      <nav aria-label="Breadcrumb" className="wrap flex min-h-11 items-center gap-1.5 pt-4"><Link className="link" href="/">Home</Link> / <Link className="link" href="/shop">Shop</Link> / <Link className="link" href={`/shop/${product.category.slug}`}>{product.category.name}</Link></nav>
       <div className="wrap pt-2">
         <ProductPanel images={product.images} colourImages={product.colourImages} name={product.name} price={money(product.price)} startColour={typeof colour === "string" ? colour : null}
           variants={product.variants.map(({ id, size, colour, stock }) => ({ id, size, colour, stock }))} inCart={Object.fromEntries(cart.items.map((i) => [i.variantId, i.quantity]))}

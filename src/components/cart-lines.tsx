@@ -36,7 +36,7 @@ export function CartLine({ line }: { line: Line }) {
         </div>
         <FormMessage state={state} />
       </form>
-      <dialog ref={question} aria-label={`Remove ${line.name} from cart`} onClick={(e) => { if (e.target === e.currentTarget) close(); }} className="m-auto w-[min(32rem,calc(100vw-2rem))] rounded-lg bg-white p-0 text-ink shadow-lift backdrop:bg-ink/60">
+      <dialog ref={question} aria-label={`Remove ${line.name} from cart`} onClick={(e) => { if (e.target === e.currentTarget) close(); }} className="m-auto w-[min(32rem,calc(100vw-2rem))] rounded-lg bg-ground p-0 text-ink shadow-float backdrop:bg-ink/60">
         <div className="grid gap-4 p-6">
           <div className="flex items-start justify-between gap-4"><h2 className="text-xl">Remove from cart</h2><button type="button" onClick={close} aria-label="Close" className="-mr-3 -mt-3 grid size-11 shrink-0 place-items-center"><CloseIcon size={18} /></button></div>
           <p>Do you really want to remove {line.name} from your cart?</p>
