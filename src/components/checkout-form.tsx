@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { startTransition, useActionState, useRef, useState, type ReactNode } from "react";
+import { startTransition, useActionState, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { applyCode, removeCode } from "@/actions/cart";
 import { checkout } from "@/actions/checkout";
 import { countyNames, deliveryFor, joinAddress } from "@/lib/delivery";
@@ -67,6 +67,8 @@ export function CheckoutForm({ lines, methods, defaults, subtotal, discount, pro
   lines: Line[]; methods: PaymentMethod[]; defaults: Omit<Details, "notes">; subtotal: number; discount: number; promoCode: string | null; freeDelivery: boolean; holdMinutes: number; testPayments: boolean;
 }) {
   const [state, dispatch, pending] = useActionState(checkout, {});
+  // Until the page's code has loaded, saving would only reload the page, lose the details and put them in its address.
+  const ready = useSyncExternalStore(() => () => {}, () => true, () => false);
   const [tab, setTab] = useState<"door" | "pickup">("door");
   const [details, setDetails] = useState<Details>({ ...defaults, notes: "" });
   const [saved, setSaved] = useState(false);
@@ -87,6 +89,7 @@ export function CheckoutForm({ lines, methods, defaults, subtotal, discount, pro
     setPhoneProblems(problems);
     if (problems.phone || problems.otherPhone) return document.getElementById(problems.phone ? "phone" : "otherPhone")?.focus();
     setDetails(next);
+    setCounty(next.county);
     setSaved(true);
     requestAnimationFrame(() => payment.current?.focus());
   }
@@ -130,7 +133,7 @@ export function CheckoutForm({ lines, methods, defaults, subtotal, discount, pro
                     <div className="sm:col-span-2"><Field id="email" label="Email" type="email" autoComplete="email" required maxLength={200} defaultValue={details.email} hint="We send your order confirmation here." /></div>
                     <div className="sm:col-span-2">
                       <label className="label" htmlFor="county">County</label>
-                      <select id="county" name="county" required value={county} onChange={(e) => setCounty(e.target.value)} className="field">
+                      <select id="county" name="county" required disabled={!ready} value={county} onChange={(e) => setCounty(e.target.value)} className="field">
                         <option value="" disabled>Choose your county</option>
                         {countyNames.map((name) => <option key={name}>{name}</option>)}
                       </select>
@@ -138,7 +141,7 @@ export function CheckoutForm({ lines, methods, defaults, subtotal, discount, pro
                     </div>
                     <label className="label mb-0! sm:col-span-2">{option?.id === "countrywide" ? "Town and courier office" : "Area, street and building"}<textarea name="address" required minLength={5} maxLength={500} autoComplete="street-address" defaultValue={details.address} className="field mt-1 min-h-20!" /></label>
                     <div className="sm:col-span-2"><Field id="notes" label="Anything we should know? (optional)" maxLength={500} defaultValue={details.notes} /></div>
-                    <button className="btn btn-buy sm:col-span-2">Save delivery details</button>
+                    <button className="btn btn-buy sm:col-span-2" disabled={!ready}>Save delivery details</button>
                   </form>
                 )}
               </div>
