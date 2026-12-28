@@ -14,7 +14,7 @@ export default function PrivacyPage() {
           <li><strong>Orders</strong>: your name, phone, email, address and what you bought, so we can deliver it and answer questions.</li>
           <li><strong>Accounts</strong>: your name, email, wish list, and a scrambled form of your password that we cannot read. We also keep the internet address and browser of each sign-in, for security.</li>
           <li><strong>Newsletter</strong>: your email, once you confirm it. Every email has a link to stop.</li>
-          <li><strong>Messages and reviews</strong>: what you write. Reviews show your first name.</li>
+          <li><strong>Messages, reviews and comments</strong>: what you write. Reviews and comments show your first name, and reviews say if you bought the piece. Only the shop sees how you rate an order.</li>
         </ul>
         <h2>Who else is involved</h2>
         <p>Paystack handles M-Pesa and card payments, and gets your email address and, for M-Pesa, the number that pays. Safaricom handles the M-Pesa side. Resend delivers our emails. Our hosting providers store the data. Couriers get the name, phone and address for a delivery. If you open the pickup map, the map pictures come from OpenStreetMap, which sees your internet address. If you ask the map to show where you are, that stays in your browser. We do not sell your details.</p>

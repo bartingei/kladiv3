@@ -8,15 +8,15 @@ import { z } from "zod";
 import { conditions, departments, type Condition, type Department } from "@/config/shop";
 import { db, type Tx } from "@/db";
 import {
-  banners, categories, media, messages, orderItems, orders, products, promotions, reviews, stockMovements, variants,
+  banners, categories, comments, media, messages, orderItems, orders, products, promotions, reviews, stockMovements, variants,
 } from "@/db/schema";
-import { recalculateRating } from "@/lib/catalogue";
 import { attempt, UserError, type FormState } from "@/lib/errors";
 import { normalisePhone, slugify } from "@/lib/format";
 import {
   cancelInPersonSale, changeOrderStatus, inPersonMethods, markOrderRefunded, recordInPersonSale, sendConfirmation, statusLabels, type InPersonMethod, type OrderStatus,
 } from "@/lib/orders";
 import { normaliseCode } from "@/lib/promotions";
+import { recalculateRating } from "@/lib/reviews";
 import { audit, requireAdmin } from "@/lib/session";
 
 const id = z.coerce.number().int().positive();
@@ -311,13 +311,20 @@ export async function setActive(kind: "promotion" | "banner", rowId: number, act
   revalidatePath("/", "layout");
 }
 
-/* ---------- Reviews and messages ---------- */
+/* ---------- Reviews, comments and messages ---------- */
 
 export async function moderateReview(reviewId: number, status: "published" | "hidden") {
   const admin = await requireAdmin();
   const [row] = await db.update(reviews).set({ status: z.enum(["published", "hidden"]).parse(status) }).where(eq(reviews.id, id.parse(reviewId))).returning();
   if (row) await recalculateRating(row.productId);
   await audit(admin.id, `Review ${status}`, String(reviewId));
+  revalidatePath("/", "layout");
+}
+
+export async function moderateComment(commentId: number, status: "published" | "hidden") {
+  const admin = await requireAdmin();
+  await db.update(comments).set({ status: z.enum(["published", "hidden"]).parse(status) }).where(eq(comments.id, id.parse(commentId)));
+  await audit(admin.id, `Comment ${status}`, String(commentId));
   revalidatePath("/", "layout");
 }
 

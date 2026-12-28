@@ -42,7 +42,8 @@ To turn the test shop into the real one: fill in the payment and email values, r
 - **Profit** is what pieces sold for, after discounts, less their buying cost. The cost is copied onto each sale, so changing it later does not rewrite old profit. Pieces without a cost are left out and counted separately. Delivery fees, Paystack's charges and other expenses are not part of it.
 - **In-person sales** are orders with the channel `in_person`, recorded at `/admin/sell`. They use the same stock, so a piece cannot also be sold online.
 - **Prices and discounts** are always worked out on the server.
-- **Reviews** need a paid order and are checked by an admin before they show.
+- **Reviews and comments** need an account, and are checked by an admin before they show (Admin, Reviews). Reviews by people with a paid order for the piece are marked "Bought this". Comments and replies by an admin show at once, under the name of the shop.
+- **Rating an order**: once an online order is marked delivered, its page asks for a star rating and a comment, guests included. The customer also gets an email, a reminder in their account, and the admin can ask on WhatsApp from the order. Only admins see these.
 - **Newsletter** sign-ups confirm by email. The admin exports the list; sending campaigns is done in your email tool.
 - **WhatsApp** uses links that open a chat with the message already typed, so no WhatsApp API account is needed.
 - **Product photos** uploaded in the admin are resized, stripped of location data and stored in the database.

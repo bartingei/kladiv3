@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm";
 import {
   boolean, check, customType, index, integer, jsonb, pgEnum, pgTable, primaryKey, real, serial, text, timestamp,
-  uniqueIndex, uuid,
+  uniqueIndex, uuid, type AnyPgColumn,
 } from "drizzle-orm/pg-core";
 
 const bytea = customType<{ data: Buffer }>({ dataType: () => "bytea" });
@@ -292,6 +292,29 @@ export const reviews = pgTable("reviews", {
   uniqueIndex("one_review_per_customer").on(t.productId, t.userId),
   check("rating_range", sql`${t.rating} between 1 and 5`),
 ]);
+
+/** Comments and questions about a product. A reply belongs to a review or to a first-level comment, and replies have no replies. */
+export const comments = pgTable("comments", {
+  id: serial("id").primaryKey(),
+  productId: integer("product_id").notNull().references(() => products.id, { onDelete: "cascade" }),
+  userId: text("user_id").notNull().references(() => user.id, { onDelete: "cascade" }),
+  reviewId: integer("review_id").references(() => reviews.id, { onDelete: "cascade" }),
+  parentId: integer("parent_id").references((): AnyPgColumn => comments.id, { onDelete: "cascade" }),
+  body: text("body").notNull(),
+  status: reviewStatusEnum("status").notNull().default("pending"),
+  createdAt: createdAt(),
+}, (t) => [
+  index().on(t.productId, t.status), index().on(t.reviewId), index().on(t.parentId),
+  check("one_parent", sql`${t.reviewId} is null or ${t.parentId} is null`),
+]).enableRLS();
+
+/** How a customer found the whole order: ordering, delivery and service. Only the shop sees it. One per order, by whoever has its link. */
+export const orderRatings = pgTable("order_ratings", {
+  orderId: uuid("order_id").primaryKey().references(() => orders.id, { onDelete: "cascade" }),
+  rating: integer("rating").notNull(),
+  body: text("body").notNull().default(""),
+  createdAt: createdAt(),
+}, (t) => [index().on(t.createdAt), check("order_rating_range", sql`${t.rating} between 1 and 5`)]).enableRLS();
 
 export const subscribers = pgTable("subscribers", {
   id: serial("id").primaryKey(),

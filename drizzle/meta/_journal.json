@@ -43,6 +43,13 @@
       "when": 1798460218259,
       "tag": "0005_estimate_missing_costs",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798461674391,
+      "tag": "0006_reviews_and_ratings",
+      "breakpoints": true
     }
   ]
 }

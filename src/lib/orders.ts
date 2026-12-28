@@ -5,7 +5,7 @@ import { db, type Tx } from "@/db";
 import {
   cartItems, carts, orderEvents, orderItems, orders, payments, products, promotions, stockMovements, variants,
 } from "@/db/schema";
-import { orderConfirmationEmail, orderUrl, sendEmail, simpleEmail } from "./email";
+import { orderConfirmationEmail, orderUrl, ratingEmail, sendEmail, simpleEmail } from "./email";
 import { UserError } from "./errors";
 import { money, orderNumber, photoFor, variantLabel } from "./format";
 import { promotionProblem, totals } from "./promotions";
@@ -338,6 +338,7 @@ export async function changeOrderStatus(
       : [`Order ${number} was cancelled`, `Hi ${order.name}, your order was cancelled.${order.paidAt ? " We will refund your payment." : ""}`];
     await sendEmail(simpleEmail(order.email, subject, line, { label: "See your order", href: orderUrl(order.token) }));
   }
+  if (to === "delivered") await sendEmail(ratingEmail(order));
 }
 
 export async function findOrderByToken(token: string) {

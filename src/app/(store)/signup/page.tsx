@@ -14,7 +14,7 @@ export default async function SignupPage({ searchParams }: { searchParams: Promi
   const next = safePath(wanted);
   if (await getUser()) redirect(next);
   return (
-    <AuthPage title="Make an account" intro="Save pieces to a wish list, see your orders and review what you bought." next={next} google>
+    <AuthPage title="Make an account" intro="Save pieces to a wish list, see your orders and leave reviews and comments." next={next} google>
       <AuthProblem code={error} />
       <ActionForm action={signUp} submit="Make my account" buttonClass="btn btn-buy w-full" className="grid gap-4">
         <input type="hidden" name="next" value={next} />

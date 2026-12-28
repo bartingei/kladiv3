@@ -7,12 +7,12 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { shop } from "@/config/shop";
 import { db } from "@/db";
-import { messages, orders, products, reviews, subscribers, wishlistItems } from "@/db/schema";
-import { reviewState } from "@/lib/catalogue";
+import { messages, orders, products, subscribers, wishlistItems } from "@/db/schema";
 import { sendEmail, simpleEmail } from "@/lib/email";
 import { attempt, UserError, type FormState } from "@/lib/errors";
 import { normalisePhone, parseOrderNumber } from "@/lib/format";
 import { allow, limitByIp } from "@/lib/rate-limit";
+import { addComment, deleteComment, deleteReview, rateOrder, saveReview } from "@/lib/reviews";
 import { getUser, requireUser } from "@/lib/session";
 
 export async function toggleWish(productId: number, slug: string) {
@@ -84,18 +84,64 @@ export async function trackOrder(_: FormState, form: FormData): Promise<FormStat
   return result;
 }
 
+/** Reviews and comments come from accounts, so one person cannot flood a product. */
+async function writer(kind: "review" | "comment") {
+  const user = await getUser();
+  if (!user) throw new UserError(`Login to leave a ${kind}.`);
+  if (user.role !== "admin" && !(await allow(`${kind}:${user.id}`, 10, 3600))) throw new UserError("That is a lot at once. Please wait an hour and try again.");
+  return user;
+}
+const showChanges = () => { revalidatePath("/product/[slug]", "page"); revalidatePath("/admin", "layout"); };
+const rowId = z.coerce.number().int().positive();
+
 export async function submitReview(_: FormState, form: FormData): Promise<FormState> {
   return attempt(async () => {
-    const user = await getUser();
-    if (!user) throw new UserError("Sign in to write a review.");
     const parsed = z.object({
-      productId: z.coerce.number().int().positive(),
+      productId: rowId,
       rating: z.coerce.number({ error: "Choose a star rating." }).int().min(1, "Choose a star rating.").max(5),
       body: z.string().trim().min(5, "Write a few words about it.").max(2000),
     }).safeParse(Object.fromEntries(form));
     if (!parsed.success) throw new UserError(parsed.error.issues[0].message);
-    if ((await reviewState(user.id, parsed.data.productId)) !== "can-review") throw new UserError("Only customers who bought this can review it, once.");
-    await db.insert(reviews).values({ ...parsed.data, userId: user.id }).onConflictDoNothing();
+    await saveReview((await writer("review")).id, parsed.data);
+    revalidatePath("/", "layout");
     return { ok: true, message: "Thank you. Your review will show once the shop has checked it." };
   });
+}
+
+export async function submitComment(_: FormState, form: FormData): Promise<FormState> {
+  return attempt(async () => {
+    const parsed = z.object({
+      productId: rowId, reviewId: rowId.optional(), parentId: rowId.optional(),
+      body: z.string().trim().min(2, "Type your comment.").max(1000),
+    }).safeParse(Object.fromEntries(form));
+    if (!parsed.success) throw new UserError(parsed.error.issues[0].message);
+    const user = await writer("comment");
+    // The shop checks comments by customers. Its own go straight up.
+    const live = user.role === "admin";
+    await addComment(user.id, parsed.data, live ? "published" : "pending");
+    showChanges();
+    return { ok: true, message: live ? "Posted." : "Thank you. Your comment will show once the shop has checked it." };
+  });
+}
+
+export async function submitOrderRating(_: FormState, form: FormData): Promise<FormState> {
+  return attempt(async () => {
+    const parsed = z.object({
+      token: z.string().max(100),
+      rating: z.coerce.number({ error: "Choose a star rating." }).int().min(1, "Choose a star rating.").max(5),
+      body: z.string().trim().max(2000).default(""),
+    }).safeParse(Object.fromEntries(form));
+    if (!parsed.success) throw new UserError(parsed.error.issues[0].message);
+    await limitByIp("rate-order", 20, 3600);
+    await rateOrder(parsed.data.token, parsed.data.rating, parsed.data.body);
+    revalidatePath("/", "layout");
+    return { ok: true, message: "Thank you for telling us." };
+  });
+}
+
+export async function removeOwn(kind: "review" | "comment", id: number) {
+  const user = await getUser();
+  if (!user) return;
+  await (z.enum(["review", "comment"]).parse(kind) === "review" ? deleteReview : deleteComment)(user.id, rowId.parse(id));
+  revalidatePath("/", "layout");
 }

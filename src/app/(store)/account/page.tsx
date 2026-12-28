@@ -6,6 +6,7 @@ import { db } from "@/db";
 import { orders } from "@/db/schema";
 import { formatDate, money, orderNumber } from "@/lib/format";
 import { statusLabels } from "@/lib/orders";
+import { ordersToRate } from "@/lib/reviews";
 import { requireUser } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Your account", robots: { index: false } };
@@ -13,12 +14,19 @@ export const metadata: Metadata = { title: "Your account", robots: { index: fals
 export default async function AccountPage() {
   const user = await requireUser();
   const mine = await db.select().from(orders).where(eq(orders.userId, user.id)).orderBy(desc(orders.createdAt)).limit(100);
+  const toRate = await ordersToRate(user.id);
   return (
     <div className="wrap max-w-4xl py-11">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div><h1 className="text-[2rem] uppercase text-gold-dark">Hello, {user.name.split(" ")[0]}</h1><p className="mt-2 text-muted">{user.email}</p></div>
         <div className="flex gap-3"><Link className="btn btn-line" href="/wishlist">Wish list</Link><form action={signOut}><button className="btn btn-line">Sign out</button></form></div>
       </div>
+      {toRate.length ? (
+        <section className="panel mt-8 flex flex-wrap items-center justify-between gap-4" aria-label="Rate your orders">
+          <p><strong>How did we do?</strong> Your order was delivered. Tell us how it went.</p>
+          <div className="flex flex-wrap gap-3">{toRate.map((o) => <Link key={o.token} className="btn btn-line" href={`/orders/${o.token}#rate`}>Rate order {orderNumber(o.number)}</Link>)}</div>
+        </section>
+      ) : null}
       <h2 className="mt-10">Your orders</h2>
       {mine.length ? (
         <ul className="panel mt-4">
