@@ -28,7 +28,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
   const href = (p: number) => `/admin/products?${new URLSearchParams({ q, page: String(p) })}`;
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-4"><h1 className="text-4xl">Products</h1><Link href="/admin/products/new" className="btn btn-buy">Add a product</Link></div>
+      <div className="flex flex-wrap items-center justify-between gap-4"><h1>Products</h1><Link href="/admin/products/new" className="btn btn-buy">Add a product</Link></div>
       {params.saved ? <p role="status" className="mt-4 bg-green-soft px-3 py-2 text-green-dark">Saved.</p> : null}
       <form className="mt-5 flex items-end gap-3"><label className="label flex-1">Search by name<input name="q" type="search" defaultValue={q} className="field mt-1" /></label><button className="btn btn-line mb-1">Search</button></form>
       <div className="panel mt-5 overflow-x-auto !p-0">
@@ -40,7 +40,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
         {list.length ? null : <p className="p-4">No products match.</p>}
       </div>
       <div className="mt-4 flex justify-between">{page > 1 ? <Link className="btn btn-line" href={href(page - 1)}>Previous</Link> : <span />}{list.length > PAGE ? <Link className="btn btn-line" href={href(page + 1)}>Next</Link> : null}</div>
-      <section className="panel mt-8 max-w-xl"><h2 className="text-2xl">Categories</h2><p className="my-2">{cats.map((c) => c.name).join(", ")}</p>
+      <section className="panel mt-8 max-w-xl"><h2>Categories</h2><p className="my-2">{cats.map((c) => c.name).join(", ")}</p>
         <ActionForm action={addCategory} submit="Add" buttonClass="btn btn-line" className="flex flex-wrap items-end gap-3 [&>div]:w-full" resetOnSuccess><label className="label flex-1">New category<input name="name" required maxLength={40} className="field mt-1" /></label></ActionForm></section>
     </>
   );

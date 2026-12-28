@@ -13,14 +13,14 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
   await requireAdmin();
   const { id } = await params;
   const cats = await db.select({ id: categories.id, name: categories.name }).from(categories).orderBy(asc(categories.position));
-  if (id === "new") return <><h1 className="text-4xl">Add a product</h1><ProductForm product={null} categories={cats} /></>;
+  if (id === "new") return <><h1>Add a product</h1><ProductForm product={null} categories={cats} /></>;
   if (!/^\d{1,9}$/.test(id)) notFound();
   const [product] = await db.select().from(products).where(eq(products.id, Number(id)));
   if (!product) notFound();
   const options = await db.select().from(variants).where(and(eq(variants.productId, product.id), eq(variants.archived, false))).orderBy(asc(variants.id));
   return (
     <>
-      <h1 className="text-4xl">{product.name}</h1>
+      <h1>{product.name}</h1>
       {product.active ? <Link className="link" href={`/product/${product.slug}`}>See it in the shop</Link> : null}
       <ProductForm product={{ ...product, variants: options.map((v) => ({ id: v.id, size: v.size, colour: v.colour, stock: v.stock, was: v.stock })) }} categories={cats} />
     </>

@@ -26,36 +26,36 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
   const chat = whatsappLink(`Hello ${order.name}, this is ${shop.name} about your order ${number} (${statusLabels[order.status].toLowerCase()}). You can follow it here: ${orderUrl(order.token)}`, order.phone);
   return (
     <>
-      <h1 className="text-4xl">Order {number}</h1>
+      <h1>Order {number}</h1>
       <p className="mt-1 text-muted">{statusLabels[order.status]}. Placed {formatDate(order.createdAt, true)}.</p>
       {order.refundDue ? <form action={markRefunded} className="mt-4 flex flex-wrap items-center justify-between gap-3 bg-red-soft p-4"><input type="hidden" name="orderId" value={order.id} /><p className="text-red"><strong>Refund due.</strong> Send the money back with M-Pesa or Paystack, then mark it here.</p><button className="btn btn-line btn-small">I have refunded it</button></form> : null}
       <div className="mt-5 grid items-start gap-4 xl:grid-cols-[1.5fr_1fr]">
         <div className="grid gap-4">
           <section className="panel overflow-x-auto">
-            <h2 className="text-2xl">Pieces</h2>
+            <h2>Pieces</h2>
             <table className="table mt-2"><thead><tr><th>Piece</th><th>Option</th><th>Count</th><th>Amount</th></tr></thead>
               <tbody>{items.map((i) => <tr key={i.id}><td>{i.name}</td><td>{variantLabel(i)}</td><td>{i.quantity}</td><td className="whitespace-nowrap">{money(i.price * i.quantity)}</td></tr>)}</tbody>
               <tfoot>
                 {order.discount ? <tr><td colSpan={3}>Discount ({order.promoCode})</td><td>-{money(order.discount)}</td></tr> : null}
-                <tr><td colSpan={3}>Delivery</td><td>{money(order.deliveryFee)}</td></tr><tr className="font-bold"><td colSpan={3}>Total</td><td>{money(order.total)}</td></tr>
+                <tr><td colSpan={3}>Delivery</td><td>{money(order.deliveryFee)}</td></tr><tr className="font-medium"><td colSpan={3}>Total</td><td>{money(order.total)}</td></tr>
               </tfoot>
             </table>
           </section>
-          <section className="panel overflow-x-auto"><h2 className="text-2xl">Payments</h2>
+          <section className="panel overflow-x-auto"><h2>Payments</h2>
             {payments.length ? <table className="table mt-2"><thead><tr><th>When</th><th>How</th><th>Result</th><th>Receipt</th><th>Amount</th></tr></thead><tbody>{payments.map((p) => <tr key={p.id}><td>{formatDate(p.createdAt, true)}</td><td>{{ mpesa: "M-Pesa", card: "Card", demo: "Test" }[p.provider]}</td><td>{paymentStatus[p.status]}{p.message ? `: ${p.message}` : ""}</td><td>{p.receipt}</td><td className="whitespace-nowrap">{money(p.amount)}</td></tr>)}</tbody></table> : <p className="mt-2">None yet.</p>}
           </section>
-          <section className="panel"><h2 className="text-2xl">History</h2><ul className="mt-2 grid gap-1">{events.map((e) => <li key={e.id}><span className="text-muted">{formatDate(e.createdAt, true)}</span> {statusLabels[e.status]}{e.note ? `. ${e.note}` : ""}</li>)}</ul></section>
+          <section className="panel"><h2>History</h2><ul className="mt-2 grid gap-1">{events.map((e) => <li key={e.id}><span className="text-muted">{formatDate(e.createdAt, true)}</span> {statusLabels[e.status]}{e.note ? `. ${e.note}` : ""}</li>)}</ul></section>
         </div>
         <div className="grid gap-4">
           <section className="panel">
-            <h2 className="text-2xl">Customer</h2>
+            <h2>Customer</h2>
             <p className="mt-2">{order.name}<br /><a className="link" href={`tel:+${order.phone}`}>+{order.phone}</a><br /><a className="link break-all" href={`mailto:${order.email}`}>{order.email}</a></p>
             <p className="mt-3"><strong>{deliveryOptions.find((d) => d.id === order.delivery)?.label ?? order.delivery}</strong><br /><span className="whitespace-pre-line">{order.address}</span></p>
             {order.notes ? <p className="mt-3">Note: {order.notes}</p> : null}
             {chat ? <a className="btn btn-line btn-small mt-4" href={chat} target="_blank" rel="noopener">Message on WhatsApp</a> : null}
           </section>
           {nextStatuses[order.status].length ? (
-            <section className="panel grid gap-5"><h2 className="text-2xl">Next step</h2>
+            <section className="panel grid gap-5"><h2>Next step</h2>
               {nextStatuses[order.status].map((s) => (
                 <ActionForm key={s} action={updateOrder} submit={actions[s]} buttonClass={`btn w-full ${s === "cancelled" ? "btn-line" : "btn-buy"}`} className="grid gap-3">
                   <input type="hidden" name="orderId" value={order.id} /><input type="hidden" name="status" value={s} />

@@ -38,7 +38,7 @@ export function SalesChart({ days }: { days: Day[] }) {
           <div className="absolute inset-0 flex" onPointerLeave={() => setActive(null)}>
             {bars.map((b, i) => (
               <button key={b.day} type="button" aria-label={`${name(b)}: ${money(b.revenue)}, ${b.orders} orders`} onPointerEnter={() => setActive(i)} onFocus={() => setActive(i)} onClick={() => setActive(i)} className="flex h-full min-w-0 flex-1 items-end justify-center px-px">
-                <span className={`block w-full max-w-9 rounded-t-[4px] ${active === i ? "bg-ink" : "bg-green"}`} style={{ height: `${(b.revenue / max) * 100}%` }} />
+                <span className={`block w-full max-w-9 ${active === i ? "bg-ink" : "bg-green"}`} style={{ height: `${(b.revenue / max) * 100}%` }} />
               </button>
             ))}
           </div>

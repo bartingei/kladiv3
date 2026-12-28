@@ -1,8 +1,9 @@
-const base = { width: 24, height: 24, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2, "aria-hidden": true } as const;
+const base = { width: 22, height: 22, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.4, "aria-hidden": true } as const;
 
 export const HeartIcon = ({ filled = false }) => (
   <svg {...base} fill={filled ? "currentColor" : "none"}><path d="M12 20S4 15 4 9a4.200 4.200 0 0 1 8-2 4.200 4.200 0 0 1 8 2c0 6-8 11-8 11z" /></svg>
 );
+export const MenuIcon = () => <svg {...base}><path d="M4 7h16M4 12h16M4 17h16" /></svg>;
 export const BagIcon = () => <svg {...base}><path d="M5 8h14l1 12H4zM9 8V7a3 3 0 0 1 6 0v1" /></svg>;
 export const UserIcon = () => <svg {...base}><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4 3.500-6 8-6s8 2 8 6" /></svg>;
 export const SearchIcon = () => <svg {...base}><circle cx="11" cy="11" r="6.500" /><path d="m16 16 5 5" /></svg>;

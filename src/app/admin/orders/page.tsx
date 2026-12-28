@@ -28,7 +28,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
   const href = (p: number) => `/admin/orders?${new URLSearchParams({ status, q: text, page: String(p) })}`;
   return (
     <>
-      <h1 className="text-4xl">Orders</h1>
+      <h1>Orders</h1>
       <form className="mt-5 flex flex-wrap items-end gap-3">
         <label className="label">Show<select name="status" defaultValue={status} className="field mt-1"><option value="">All orders</option>{Object.entries(statusLabels).map(([k, v]) => <option key={k} value={k}>{v}</option>)}<option value="refunds">Refunds due</option></select></label>
         <label className="label min-w-52 flex-1">Number, name, phone or email<input name="q" type="search" defaultValue={text} className="field mt-1" /></label>
@@ -39,7 +39,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
           <thead><tr><th>Order</th><th>Customer</th><th>Placed</th><th>Status</th><th>Total</th></tr></thead>
           <tbody>
             {list.slice(0, PAGE).map((o) => (
-              <tr key={o.id}><td><Link className="link font-bold" href={`/admin/orders/${o.id}`}>{orderNumber(o.number)}</Link></td><td>{o.name}</td><td className="whitespace-nowrap">{formatDate(o.createdAt, true)}</td><td>{statusLabels[o.status]}{o.refundDue ? <strong className="text-red"> · refund due</strong> : null}</td><td className="whitespace-nowrap">{money(o.total)}</td></tr>
+              <tr key={o.id}><td><Link className="link font-medium" href={`/admin/orders/${o.id}`}>{orderNumber(o.number)}</Link></td><td>{o.name}</td><td className="whitespace-nowrap">{formatDate(o.createdAt, true)}</td><td>{statusLabels[o.status]}{o.refundDue ? <strong className="text-red"> · refund due</strong> : null}</td><td className="whitespace-nowrap">{money(o.total)}</td></tr>
             ))}
           </tbody>
         </table>

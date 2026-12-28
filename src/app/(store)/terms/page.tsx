@@ -8,7 +8,7 @@ export default function TermsPage() {
   return (
     <div className="wrap py-10">
       <div className="prose">
-        <h1 className="text-5xl">Terms</h1>
+        <h1>Terms</h1>
         <p className="mt-4">These terms apply when you buy from {shop.name} on this site.</p>
         <h2>The pieces</h2>
         <p>Most pieces are second-hand. Each page gives the size, the condition and photos. Colours can look a little different on a screen.</p>

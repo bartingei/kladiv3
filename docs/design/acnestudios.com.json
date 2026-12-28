@@ -1,0 +1,132 @@
+{
+  "source": "https://www.acnestudios.com/us/en/home",
+  "tokens": {
+    "spacing": {
+      "scale": [
+        4,
+        9,
+        10,
+        20
+      ],
+      "base_unit": 10
+    },
+    "typography": {
+      "families": [
+        "Helvetica Now Text",
+        "Helvetica Monospaced Pro"
+      ],
+      "scale": [
+        {
+          "role": "heading",
+          "size": "12px",
+          "weight": "400",
+          "family": "Helvetica Now Text"
+        },
+        {
+          "role": "body",
+          "size": "12px",
+          "weight": "400",
+          "family": "Helvetica Now Text"
+        },
+        {
+          "role": "lead",
+          "size": "18px",
+          "weight": "400",
+          "family": "Helvetica Now Text"
+        }
+      ]
+    },
+    "colors": [
+      {
+        "role": "background",
+        "value": "#FFFFFF"
+      },
+      {
+        "role": "tile",
+        "value": "#F7F7F7"
+      },
+      {
+        "role": "text-primary",
+        "value": "#000000"
+      },
+      {
+        "role": "text-muted",
+        "value": "#6B6B6B"
+      },
+      {
+        "role": "action",
+        "value": "#0018A8"
+      },
+      {
+        "role": "hairline",
+        "value": "#F2F2F2"
+      }
+    ],
+    "radius": [
+      "0px"
+    ],
+    "shadows": [
+      "inset 0 0 0 1px #F2F2F2"
+    ],
+    "image_ratios": [
+      {
+        "usage": "hero half",
+        "ratio": "2:3"
+      },
+      {
+        "usage": "product tile",
+        "ratio": "2:3"
+      }
+    ],
+    "grid": {
+      "max_width": "none",
+      "columns": 16,
+      "gutter": "0px"
+    }
+  },
+  "taste": [
+    {
+      "name": "One text size, many photographs",
+      "trigger": "When a page has to rank a season's worth of products without shouting",
+      "decision": "Chose one 12px/20px regular style for headings, links and prices over a stepped heading scale",
+      "reason": "A shopper compares garments by eye. If no label is louder than another, the photograph decides where the eye lands",
+      "evidence": [
+        "85 of 86 text nodes on the home page are 12px, weight 400, 0.3px letter-spacing",
+        "the only other size is 18px/24px",
+        "section titles differ by capitals alone"
+      ]
+    },
+    {
+      "name": "The wall of tiles",
+      "trigger": "When many separate products sit on one page",
+      "decision": "Chose tiles that touch, edge to edge, over cards with gutters, borders or shadows",
+      "reason": "A gap makes the eye restart at each product. One unbroken grey surface reads like a single rail of clothes",
+      "evidence": [
+        "0px gap between tiles on a 16-column, 90px, full-width grid",
+        "product backgrounds share #F7F7F7, 22.1% of the viewport",
+        "images hold 2:3; radius 0; no drop shadows"
+      ]
+    },
+    {
+      "name": "Colour means you can tap it",
+      "trigger": "When a product name must be told apart from the facts around it",
+      "decision": "Chose to give blue only to things that respond, over using it as decoration or brand trim",
+      "reason": "A colour with one meaning is learned on the first page and never needs a hint again",
+      "evidence": [
+        "#0018A8 on product names and the add-to-bag button",
+        "price in #000000 and colour count in #6B6B6B on the same tile",
+        "no blue in headings or backgrounds"
+      ]
+    },
+    {
+      "name": "One loud thing",
+      "trigger": "When the home page has to say whose shop it is",
+      "decision": "Chose a single wordmark 1080px wide across two photographs over a headline, slogan and button",
+      "reason": "Silence everywhere else is what makes one large mark audible. The mark also leaves the header on this page, so it is never said twice",
+      "evidence": [
+        "wordmark spans 1080px of a 1440px viewport, beside 12px labels",
+        "hero is two 720px photographs with one label each, top left"
+      ]
+    }
+  ]
+}

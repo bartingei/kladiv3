@@ -1,69 +1,70 @@
 @import "tailwindcss";
 @import "@fontsource-variable/archivo/wdth.css";
 
+/* The reasons behind these values are in CLAUDE.md and docs/design. */
 @theme {
   --font-sans: "Archivo Variable", Arial, sans-serif;
   --color-*: initial;
   --color-white: #ffffff;
-  --color-ground: #eceee8;
-  --color-line: #cfd3c7;
-  --color-ink: #17160f;
-  --color-muted: #5a5a4e;
+  --color-ground: #ffffff;
+  --color-tile: #f4f4f2;
+  --color-line: #dcddd7;
+  --color-ink: #0f0f0c;
+  --color-muted: #5f6258;
   --color-gold: #e9b22c;
-  --color-gold-soft: #f8e7b8;
   --color-green: #14613a;
   --color-green-dark: #0d4729;
-  --color-green-soft: #d6e8dc;
+  --color-green-soft: #e3eee6;
   --color-red: #b3301a;
-  --color-red-soft: #f6dcd5;
+  --color-red-soft: #f9e6e1;
   --radius-*: initial;
-  --radius-sm: 3px;
-  --radius-full: 999px;
+  --text-sm: .875rem;
+  --text-sm--line-height: 1.25rem;
 }
 
 @layer base {
-  html { color-scheme: light; -webkit-text-size-adjust: 100%; }
-  body { background: var(--color-ground); color: var(--color-ink); font-family: var(--font-sans); font-size: 1rem; line-height: 1.5; }
-  /* Narrow, heavy headings, after the Franklin Gothic and Arial Narrow headings of Kladi 2.0. */
-  h1, h2, h3, .display { font-stretch: 72%; font-weight: 800; line-height: 1.02; text-wrap: balance; }
-  h3 { line-height: 1.15; }
+  html { color-scheme: light; -webkit-text-size-adjust: 100%; scroll-padding-top: 4rem; }
+  body { background: var(--color-ground); color: var(--color-ink); font-family: var(--font-sans); font-size: .9375rem; line-height: 1.375rem; letter-spacing: .01em; }
+  h1, h2, h3, legend { font-size: inherit; font-weight: 500; text-transform: uppercase; letter-spacing: .02em; text-wrap: balance; }
+  strong { font-weight: 600; }
   button, summary, select, [type="radio"], [type="checkbox"], label:has([type="radio"], [type="checkbox"]) { cursor: pointer; }
   button:disabled { cursor: not-allowed; }
-  :focus-visible { outline: 3px solid var(--color-gold); outline-offset: 2px; box-shadow: 0 0 0 2px var(--color-ink); }
-  ::selection { background: var(--color-gold); color: var(--color-ink); }
+  :focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; box-shadow: 0 0 0 2px #fff; }
+  ::selection { background: var(--color-green); color: #fff; }
+  @media (min-width: 48rem) { body { font-size: .875rem; line-height: 1.25rem; } }
 }
 
-@utility wrap { width: 100%; max-width: 80rem; margin-inline: auto; padding-inline: clamp(1rem, 4vw, 2.5rem); }
+@utility wrap { width: 100%; margin-inline: auto; padding-inline: .75rem; @media (min-width: 48rem) { padding-inline: 1rem; } }
 
 @layer components {
-  .btn { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 3rem; padding: .5rem 1.25rem; border-radius: var(--radius-sm); font-weight: 700; text-align: center; border: 2px solid transparent; transition: background-color .15s; }
-  .btn:disabled { opacity: .55; }
+  /* The one larger size: a total, an order's status, a sales figure. */
+  .lead { font-size: 1.25rem; line-height: 1.625rem; letter-spacing: 0; font-variant-numeric: tabular-nums; }
+  .caps { text-transform: uppercase; letter-spacing: .02em; }
+
+  /* The shop name across the photos on the home page. The size follows the length of the name. */
+  .wordmark { font-size: calc(124vw / var(--letters)); font-stretch: 125%; font-weight: 800; line-height: .74; letter-spacing: -.02em; text-transform: uppercase; white-space: nowrap; color: var(--color-gold); }
+
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 3rem; padding: .5rem 1.25rem; font-weight: 500; text-align: center; text-transform: uppercase; letter-spacing: .02em; border: 1px solid transparent; transition: background-color .15s; }
+  .btn:disabled { background: var(--color-tile); color: var(--color-muted); border-color: var(--color-line); }
   .btn-buy { background: var(--color-green); color: #fff; }
   .btn-buy:hover:not(:disabled) { background: var(--color-green-dark); }
-  .btn-line { border-color: var(--color-ink); }
-  .btn-line:hover:not(:disabled) { background: var(--color-ink); color: #fff; }
-  .btn-small { min-height: 2.5rem; padding: .25rem .875rem; font-size: .9375rem; }
-  .field { display: block; width: 100%; min-height: 3rem; padding: .5rem .75rem; background: #fff; border: 1px solid #84877a; border-radius: var(--radius-sm); font-size: 1rem; }
+  .btn-line { border-color: var(--color-green); color: var(--color-green); }
+  .btn-line:hover:not(:disabled) { background: var(--color-green); color: #fff; }
+  .btn-small { min-height: 2.75rem; padding: .25rem .875rem; }
+  .field { display: block; width: 100%; min-height: 3rem; padding: .5rem .75rem; background: #fff; border: 1px solid #7b7e74; font-size: 1rem; text-transform: none; letter-spacing: 0; }
   textarea.field { min-height: 7rem; }
-  .label { display: block; margin-bottom: .25rem; font-weight: 600; }
-  .link { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+  .label { display: block; margin-bottom: .25rem; }
+  .link { color: var(--color-green); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
   .link:hover { text-decoration-thickness: 2px; }
-  .panel { background: #fff; padding: clamp(1rem, 3vw, 1.5rem); border-radius: var(--radius-sm); }
-
-  /* The price tag: a swing tag with a punched hole. */
-  .tag { display: inline-flex; align-items: center; min-height: 2rem; padding: .125rem .75rem .125rem 1.75rem; background: var(--color-gold); color: var(--color-ink); font-weight: 800; font-stretch: 82%; font-variant-numeric: tabular-nums;
-    clip-path: polygon(.75rem 0, 100% 0, 100% 100%, .75rem 100%, 0 calc(100% - .7rem), 0 .7rem);
-    mask: radial-gradient(circle .22rem at .95rem 50%, transparent 98%, #000); }
-  .tag-sale { background: var(--color-red); color: #fff; }
-  .tag-large { font-size: 1.75rem; min-height: 3.25rem; padding: .25rem 1.25rem .25rem 2.25rem; mask: radial-gradient(circle .3rem at 1.15rem 50%, transparent 98%, #000); }
+  .panel { padding: 1rem; border: 1px solid var(--color-line); }
 
   .prose { max-width: 42rem; }
-  .prose h2 { font-size: 1.5rem; margin: 2rem 0 .5rem; }
+  .prose h2 { margin: 2rem 0 .25rem; padding-top: .75rem; border-top: 1px solid var(--color-line); }
   .prose p, .prose ul { margin-bottom: .75rem; }
-  .prose ul { list-style: disc; padding-left: 1.25rem; }
+  .prose ul { list-style: "–  "; padding-left: 1rem; }
 
   .table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
-  .table th { text-align: left; font-weight: 600; color: var(--color-muted); padding: .5rem .75rem; border-bottom: 1px solid var(--color-ink); white-space: nowrap; }
+  .table th { text-align: left; font-weight: 400; color: var(--color-muted); padding: .5rem .75rem; border-bottom: 1px solid var(--color-ink); white-space: nowrap; }
   .table td { padding: .625rem .75rem; border-bottom: 1px solid var(--color-line); vertical-align: middle; }
 }
 

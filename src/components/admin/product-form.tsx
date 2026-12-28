@@ -51,7 +51,7 @@ export function ProductForm({ product, categories }: { product: Product | null; 
       <input type="hidden" name="images" value={JSON.stringify(images)} />
       <input type="hidden" name="variants" value={JSON.stringify(options.map(({ id, size, colour, stock, was }) => ({ id, size, colour, stock, was })))} />
       <section className="panel grid gap-4">
-        <h2 className="text-2xl">Photos</h2>
+        <h2>Photos</h2>
         <ul className="flex flex-wrap gap-3">
           {images.map((src, i) => (
             <li key={src} className="w-28">
@@ -67,7 +67,7 @@ export function ProductForm({ product, categories }: { product: Product | null; 
         <p aria-live="polite" className="text-sm">{upload.busy ? "Uploading…" : upload.error ? <span className="text-red">{upload.error}</span> : "The first photo shows in the shop. Up to 8."}</p>
       </section>
       <section className="panel grid gap-4 sm:grid-cols-2">
-        <h2 className="text-2xl sm:col-span-2">Details</h2>
+        <h2 className="sm:col-span-2">Details</h2>
         <div className="sm:col-span-2"><Field id="name" label="Name" required maxLength={120} defaultValue={product?.name} /></div>
         <label className="label sm:col-span-2">Description<textarea name="description" maxLength={4000} defaultValue={product?.description} className="field mt-1" placeholder="Fabric, fit, measurements, and any marks or repairs" /></label>
         <label className="label">Category<select name="categoryId" defaultValue={product?.categoryId} className="field mt-1">{categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
@@ -80,7 +80,7 @@ export function ProductForm({ product, categories }: { product: Product | null; 
         <label className="flex min-h-11 items-center gap-3"><input type="checkbox" name="featured" defaultChecked={product?.featured} className="size-5 accent-ink" />Put first on the home page</label>
       </section>
       <section className="panel">
-        <h2 className="text-2xl">Sizes, colours and stock</h2>
+        <h2>Sizes, colours and stock</h2>
         <ul className="mt-3 grid gap-3">
           {options.map((o, i) => (
             <li key={o.key} className="grid grid-cols-2 items-end gap-3 border-b border-line pb-3 sm:grid-cols-[1fr_1fr_6rem_auto]">

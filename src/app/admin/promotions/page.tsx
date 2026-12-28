@@ -23,11 +23,11 @@ export default async function PromotionsPage() {
   const [codes, notes] = await Promise.all([db.select().from(promotions).orderBy(desc(promotions.id)), db.select().from(banners).orderBy(desc(banners.id))]);
   return (
     <>
-      <h1 className="text-4xl">Promotions</h1>
+      <h1>Promotions</h1>
       <p className="mt-2 text-muted">To put one piece on sale, fill in its old price on the product page.</p>
-      <section className="panel mt-6 overflow-x-auto"><h2 className="text-2xl">Discount codes</h2>
+      <section className="panel mt-6 overflow-x-auto"><h2>Discount codes</h2>
         <table className="table mt-2"><thead><tr><th>Code</th><th>Gives</th><th>Minimum</th><th>Used</th><th>When</th><th>Status</th><th><span className="sr-only">Change</span></th></tr></thead>
-          <tbody>{codes.map((c) => <tr key={c.id}><td className="font-bold">{c.code}</td><td>{c.type === "percent" ? `${c.value}% off` : c.type === "fixed" ? `${money(c.value)} off` : "Free delivery"}</td><td>{c.minSubtotal ? money(c.minSubtotal) : "None"}</td><td>{c.uses}{c.maxUses ? ` of ${c.maxUses}` : ""}</td><td>{period(c)}</td><td>{c.active ? "On" : "Off"}</td><td><Toggle kind="promotion" id={c.id} active={c.active} /></td></tr>)}</tbody></table>
+          <tbody>{codes.map((c) => <tr key={c.id}><td className="font-medium">{c.code}</td><td>{c.type === "percent" ? `${c.value}% off` : c.type === "fixed" ? `${money(c.value)} off` : "Free delivery"}</td><td>{c.minSubtotal ? money(c.minSubtotal) : "None"}</td><td>{c.uses}{c.maxUses ? ` of ${c.maxUses}` : ""}</td><td>{period(c)}</td><td>{c.active ? "On" : "Off"}</td><td><Toggle kind="promotion" id={c.id} active={c.active} /></td></tr>)}</tbody></table>
         <details className="mt-4"><summary className="link min-h-11">Add a code</summary>
           <ActionForm action={savePromotion} submit="Add code" className="mt-3 grid max-w-3xl gap-4 sm:grid-cols-2" resetOnSuccess>
             <Field id="code" label="Code" required maxLength={30} autoCapitalize="characters" placeholder="KARIBU10" />
@@ -38,7 +38,7 @@ export default async function PromotionsPage() {
             <Dates prefix="code" />
           </ActionForm></details>
       </section>
-      <section className="panel mt-4 overflow-x-auto"><h2 className="text-2xl">Banners and pop-ups</h2><p className="mt-1 text-muted">The newest one of each kind that is on is the one customers see. Each visitor sees a pop-up once.</p>
+      <section className="panel mt-4 overflow-x-auto"><h2>Banners and pop-ups</h2><p className="mt-1 text-muted">The newest one of each kind that is on is the one customers see. Each visitor sees a pop-up once.</p>
         <table className="table mt-2"><thead><tr><th>Kind</th><th>Text</th><th>When</th><th>Status</th><th><span className="sr-only">Change</span></th></tr></thead>
           <tbody>{notes.map((b) => <tr key={b.id}><td>{b.kind === "bar" ? "Top banner" : "Pop-up"}</td><td><strong>{b.title}</strong>{b.body ? <><br />{b.body}</> : null}{b.collectEmail ? <><br /><span className="text-sm text-muted">Asks for an email</span></> : null}</td><td>{period(b)}</td><td>{b.active ? "On" : "Off"}</td><td><Toggle kind="banner" id={b.id} active={b.active} /></td></tr>)}</tbody></table>
         <details className="mt-4"><summary className="link min-h-11">Add a banner or pop-up</summary>

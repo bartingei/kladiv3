@@ -10,9 +10,9 @@ export default async function WishlistPage() {
   const user = await requireUser("/wishlist");
   const products = await wishedProducts(user.id);
   return (
-    <div className="wrap py-8">
-      <h1 className="mb-6 text-5xl">Wish list</h1>
-      {products.length ? <ProductGrid products={products} /> : <div className="panel"><p className="text-lg">Tap the heart on a piece to keep it here.</p><Link href="/shop" className="btn btn-buy mt-4">Find something</Link></div>}
+    <div className="pt-6">
+      <h1 className="wrap mb-3">Wish list</h1>
+      {products.length ? <ProductGrid products={products} /> : <div className="wrap"><p>Tap the heart on a piece to keep it here.</p><Link href="/shop" className="btn btn-buy mt-4">Find something</Link></div>}
     </div>
   );
 }

@@ -8,7 +8,7 @@ export default function PrivacyPage() {
   return (
     <div className="wrap py-10">
       <div className="prose">
-        <h1 className="text-5xl">Privacy notice</h1>
+        <h1>Privacy notice</h1>
         <h2>What {shop.name} keeps, and why</h2>
         <ul>
           <li><strong>Orders</strong>: your name, phone, email, address and what you bought, so we can deliver it and answer questions.</li>

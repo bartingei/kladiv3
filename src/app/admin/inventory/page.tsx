@@ -30,7 +30,7 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
   const href = (p: number) => `/admin/inventory?${new URLSearchParams({ q, ...(low ? { low: "1" } : {}), page: String(p) })}`;
   return (
     <>
-      <h1 className="text-4xl">Stock</h1>
+      <h1>Stock</h1>
       <form className="mt-5 flex flex-wrap items-end gap-4">
         <label className="label min-w-52 flex-1">Product or stock code<input name="q" type="search" defaultValue={q} className="field mt-1" /></label>
         <label className="flex min-h-12 items-center gap-2"><input type="checkbox" name="low" value="1" defaultChecked={low} className="size-5 accent-ink" />Last piece or sold out</label>
@@ -48,7 +48,7 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
         {list.length ? null : <p className="p-4">Nothing matches.</p>}
       </div>
       <div className="mt-4 flex justify-between">{page > 1 ? <Link className="btn btn-line" href={href(page - 1)}>Previous</Link> : <span />}{list.length > PAGE ? <Link className="btn btn-line" href={href(page + 1)}>Next</Link> : null}</div>
-      <section className="panel mt-8 overflow-x-auto"><h2 className="text-2xl">Latest changes</h2>
+      <section className="panel mt-8 overflow-x-auto"><h2>Latest changes</h2>
         {moves.length ? <table className="table mt-2"><thead><tr><th>When</th><th>Product</th><th>Change</th><th>Why</th></tr></thead><tbody>{moves.map((m) => <tr key={m.id}><td className="whitespace-nowrap">{formatDate(m.at, true)}</td><td>{m.name} ({variantLabel(m)})</td><td>{m.delta > 0 ? `+${m.delta}` : m.delta}</td><td>{m.orderId ? <Link className="link" href={`/admin/orders/${m.orderId}`}>{m.reason}</Link> : m.reason}</td></tr>)}</tbody></table> : <p className="mt-2 text-muted">None yet.</p>}
       </section>
     </>

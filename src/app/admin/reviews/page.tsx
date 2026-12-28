@@ -17,7 +17,7 @@ export default async function ReviewsPage() {
     .orderBy(sql`${reviews.status} = 'pending' desc`, desc(reviews.id)).limit(200);
   return (
     <>
-      <h1 className="text-4xl">Reviews</h1>
+      <h1>Reviews</h1>
       <ul className="mt-5 grid gap-3">{list.map((r) => (
         <li key={r.id} className="panel"><p className="flex flex-wrap items-center gap-3"><Stars value={r.rating} /><strong>{r.product}</strong><span className="text-muted">{r.name}, {formatDate(r.at)}. {labels[r.status]}</span></p><p className="my-2 whitespace-pre-line">{r.body}</p>
           <div className="flex gap-3">{r.status !== "published" ? <form action={moderateReview.bind(null, r.id, "published")}><button className="btn btn-buy btn-small">Show in shop</button></form> : null}{r.status !== "hidden" ? <form action={moderateReview.bind(null, r.id, "hidden")}><button className="btn btn-line btn-small">Hide</button></form> : null}</div></li>

@@ -8,7 +8,7 @@ export function WishButton({ productId, slug, name, wished, withLabel = false }:
   const [on, setOn] = useOptimistic(wished);
   return (
     <form action={async () => { setOn(!on); await toggleWish(productId, slug); }}>
-      <button aria-pressed={on} aria-label={`Wish list: ${name}`} className={withLabel ? "btn btn-line w-full" : `grid size-11 place-items-center rounded-full bg-white/90 ${on ? "text-red" : "text-ink"} hover:text-red`}>
+      <button aria-pressed={on} aria-label={`Wish list: ${name}`} className={withLabel ? "btn btn-line w-full" : `grid size-11 place-items-center text-green [&_path]:fill-white aria-pressed:[&_path]:fill-green`}>
         <HeartIcon filled={on} />
         {withLabel ? (on ? "On your wish list" : "Add to wish list") : null}
       </button>

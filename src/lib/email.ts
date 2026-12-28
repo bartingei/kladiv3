@@ -27,10 +27,10 @@ export async function sendEmail(email: Email): Promise<boolean> {
 }
 
 function layout(heading: string, body: string, button?: { label: string; href: string }) {
-  return `<!doctype html><html><body style="margin:0;background:#eceee8;font-family:Arial,Helvetica,sans-serif;color:#17160f">
+  return `<!doctype html><html><body style="margin:0;background:#f4f4f2;font-family:Arial,Helvetica,sans-serif;color:#0f0f0c">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:24px 12px">
 <table role="presentation" width="100%" style="max-width:560px;background:#ffffff" cellpadding="0" cellspacing="0">
-<tr><td style="background:#17160f;color:#e9b22c;padding:18px 24px;font-size:22px;font-weight:bold">${escape(shop.name)}</td></tr>
+<tr><td style="border-bottom:1px solid #dcddd7;color:#0f0f0c;padding:18px 24px;font-size:20px;font-weight:bold;text-transform:uppercase">${escape(shop.name)}</td></tr>
 <tr><td style="padding:24px;font-size:16px;line-height:1.5"><h1 style="font-size:22px;margin:0 0 12px">${escape(heading)}</h1>${body}
 ${button ? `<p style="margin:24px 0 8px"><a href="${escape(button.href)}" style="background:#14613a;color:#ffffff;padding:12px 20px;text-decoration:none;font-weight:bold;display:inline-block">${escape(button.label)}</a></p>` : ""}
 </td></tr></table></td></tr></table></body></html>`;
@@ -57,10 +57,10 @@ export function orderConfirmationEmail(order: Order, items: Item[]): Email {
     ["Delivery", order.deliveryFee ? money(order.deliveryFee) : "Free"],
     ["Total paid", money(order.total)],
   ];
-  const cell = "padding:8px 0;border-bottom:1px solid #dcdfd6";
+  const cell = "padding:8px 0;border-bottom:1px solid #dcddd7";
   const html = `<p>Hi ${escape(order.name)}, we have your payment and we are getting order ${number} ready.</p>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:15px">
-${items.map((i) => `<tr><td style="${cell}">${escape(i.name)}<br><span style="color:#5c5b50">${escape(variantLabel(i))} × ${i.quantity}</span></td><td align="right" style="${cell}">${money(i.price * i.quantity)}</td></tr>`).join("")}
+${items.map((i) => `<tr><td style="${cell}">${escape(i.name)}<br><span style="color:#5f6258">${escape(variantLabel(i))} × ${i.quantity}</span></td><td align="right" style="${cell}">${money(i.price * i.quantity)}</td></tr>`).join("")}
 ${rows.map(([k, v], n) => `<tr><td style="padding:6px 0${n === rows.length - 1 ? ";font-weight:bold" : ""}">${k}</td><td align="right" style="padding:6px 0${n === rows.length - 1 ? ";font-weight:bold" : ""}">${v}</td></tr>`).join("")}
 </table>${order.address ? `<p>Going to: ${escape(order.address)}</p>` : ""}`;
   const text = [

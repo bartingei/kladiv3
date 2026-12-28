@@ -9,7 +9,7 @@ export default function HelpPage() {
   return (
     <div className="wrap py-10">
       <div className="prose">
-        <h1 className="text-5xl">Delivery, payment and returns</h1>
+        <h1>Delivery, payment and returns</h1>
         <h2>Delivery</h2>
         <ul>{deliveryOptions.map((d) => <li key={d.id}><strong>{d.label}</strong>: {d.fee ? money(d.fee) : "free"}. {d.note}.</li>)}</ul>
         <p>You can follow your order from the link in your confirmation email, or on the <Link className="link" href="/track">tracking page</Link>.</p>

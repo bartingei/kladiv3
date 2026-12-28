@@ -11,9 +11,9 @@ export default function ContactPage() {
   const chat = whatsappLink(`Hello ${shop.name}, I have a question.`);
   return (
     <div className="wrap max-w-2xl py-10">
-      <h1 className="text-5xl">Contact us</h1>
+      <h1>Contact us</h1>
       {chat ? <p className="mt-3">The quickest way is <a className="link" href={chat} target="_blank" rel="noopener">WhatsApp</a>. Or send a message here and we will reply by email.</p> : null}
-      <ActionForm action={sendMessage} submit="Send message" className="panel mt-6 grid gap-4" resetOnSuccess>
+      <ActionForm action={sendMessage} submit="Send message" className="mt-4 grid gap-4 border-t border-line pt-4" resetOnSuccess>
         <Field id="name" label="Name" autoComplete="name" required maxLength={100} />
         <Field id="email" label="Email" type="email" autoComplete="email" required />
         <label className="label">Subject<select name="subject" required defaultValue="" className="field mt-1"><option value="" disabled>Choose</option>{subjects.map((s) => <option key={s}>{s}</option>)}</select></label>

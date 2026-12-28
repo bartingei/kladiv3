@@ -16,7 +16,7 @@ export default async function NewsletterPage({ params }: { params: Promise<{ tok
   const on = !!row.confirmedAt && !row.unsubscribedAt;
   return (
     <div className="wrap max-w-xl py-12">
-      <h1 className="text-5xl">{on ? "You are on the list" : "Get our newsletter?"}</h1>
+      <h1>{on ? "You are on the list" : "Get our newsletter?"}</h1>
       <p className="my-5">{on ? `We will email ${row.email} when new pieces arrive at ${shop.name}.` : `We will only email ${row.email} if you say yes here.`}</p>
       <form action={confirmSubscription.bind(null, token, !on)}><button className={`btn ${on ? "btn-line" : "btn-buy"}`}>{on ? "Stop the emails" : "Yes, sign me up"}</button></form>
     </div>

@@ -28,7 +28,7 @@ export default async function StoreLayout({ children }: { children: React.ReactN
   return (
     <>
       {bar ? (
-        <p className="bg-gold px-4 py-2 text-center text-sm font-semibold">
+        <p className="border-b border-line px-4 py-2 text-center text-sm">
           {bar.title}{bar.linkHref ? <> <Link className="link whitespace-nowrap" href={bar.linkHref}>{bar.linkLabel || "See more"}</Link></> : null}
         </p>
       ) : null}
