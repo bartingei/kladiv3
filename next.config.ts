@@ -23,6 +23,13 @@ const config: NextConfig = {
     formats: ["image/avif", "image/webp"],
   },
   experimental: { serverActions: { bodySizeLimit: "4mb" } },
+  /** Vercel gives the site more than one address. Google sign-in only works on the one in SITE_URL, so pages on the other one lead there. */
+  async redirects() {
+    const site = process.env.SITE_URL?.replace(/\/$/, "");
+    const other = process.env.VERCEL_PROJECT_PRODUCTION_URL;
+    if (process.env.VERCEL_ENV !== "production" || !site || !other || new URL(site).host === other) return [];
+    return [{ source: "/:path((?!api/).*)", has: [{ type: "host", value: other.replaceAll(".", "\\.") }], destination: `${site}/:path`, permanent: false }];
+  },
   async headers() {
     return [
       {
