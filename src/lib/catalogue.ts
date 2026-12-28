@@ -185,7 +185,8 @@ export const getProduct = cache(async (slug: string) => {
   ]);
   const order = sortSizes(options.map((o) => o.size));
   options.sort((a, b) => order.indexOf(a.size) - order.indexOf(b.size) || a.colour.localeCompare(b.colour));
-  return { ...row.product, category: row.category, variants: options, reviews: published };
+  // The buying cost stays in the admin.
+  return { ...row.product, cost: undefined, category: row.category, variants: options, reviews: published };
 });
 export type ProductDetail = NonNullable<Awaited<ReturnType<typeof getProduct>>>;
 

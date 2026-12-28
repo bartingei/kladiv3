@@ -1,6 +1,6 @@
 "use server";
 
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import sharp from "sharp";
@@ -8,12 +8,14 @@ import { z } from "zod";
 import { conditions, departments, type Condition, type Department } from "@/config/shop";
 import { db, type Tx } from "@/db";
 import {
-  banners, categories, media, messages, orders, products, promotions, reviews, stockMovements, variants,
+  banners, categories, media, messages, orderItems, orders, products, promotions, reviews, stockMovements, variants,
 } from "@/db/schema";
 import { recalculateRating } from "@/lib/catalogue";
 import { attempt, UserError, type FormState } from "@/lib/errors";
-import { slugify } from "@/lib/format";
-import { changeOrderStatus, sendConfirmation, statusLabels, type OrderStatus } from "@/lib/orders";
+import { normalisePhone, slugify } from "@/lib/format";
+import {
+  cancelInPersonSale, changeOrderStatus, inPersonMethods, markOrderRefunded, recordInPersonSale, sendConfirmation, statusLabels, type InPersonMethod, type OrderStatus,
+} from "@/lib/orders";
 import { normaliseCode } from "@/lib/promotions";
 import { audit, requireAdmin } from "@/lib/session";
 
@@ -41,6 +43,11 @@ async function changeStock(tx: Tx, variantId: number, delta: number, reason: str
   await tx.insert(stockMovements).values({ variantId, delta, reason, userId });
 }
 
+/** Sales made before the buying cost was known get it now. Sales that already have a cost keep it. */
+async function fillPastCosts(tx: Tx, productId: number, cost: number | null) {
+  if (cost !== null) await tx.update(orderItems).set({ cost }).where(and(eq(orderItems.productId, productId), isNull(orderItems.cost)));
+}
+
 const variantInput = z.array(z.object({
   id: z.number().int().positive().nullable(),
   size: z.string().trim().min(1, "Every option needs a size. Use \"One size\" if it has none.").max(30),
@@ -60,6 +67,7 @@ const productInput = z.object({
   condition: z.enum(keys<Condition>(conditions)),
   price: z.coerce.number({ error: "Type a price." }).int().min(1, "Type a price.").max(10_000_000),
   compareAtPrice: optionalInt,
+  cost: optionalInt,
   images: z.string().transform((v) => JSON.parse(v)).pipe(z.array(z.string().regex(/^\/(media|images)\/[\w\-./]+$/)).max(8)),
   colourImages: z.string().transform((v) => JSON.parse(v)).pipe(z.record(z.string().min(1).max(30), z.string())),
   variants: z.string().transform((v) => JSON.parse(v)).pipe(variantInput),
@@ -83,6 +91,7 @@ export async function saveProduct(_: FormState, form: FormData): Promise<FormSta
       if (target) {
         // The address stays the same when the name changes, so links and search results keep working.
         await tx.update(products).set(values).where(eq(products.id, target));
+        await fillPastCosts(tx, target, input.cost);
       } else {
         const base = slugify(input.name) || "item";
         const [clash] = await tx.select({ id: products.id }).from(products).where(eq(products.slug, base));
@@ -150,6 +159,22 @@ export async function adjustStock(_: FormState, form: FormData): Promise<FormSta
   });
 }
 
+export async function saveCost(_: FormState, form: FormData): Promise<FormState> {
+  const admin = await requireAdmin();
+  return attempt(async () => {
+    const input = read(z.object({ productId: id, cost: optionalInt }), form);
+    const name = await db.transaction(async (tx) => {
+      const [row] = await tx.update(products).set({ cost: input.cost }).where(eq(products.id, input.productId)).returning({ name: products.name });
+      if (!row) throw new UserError("That product does not exist.");
+      await fillPastCosts(tx, input.productId, input.cost);
+      return row.name;
+    });
+    await audit(admin.id, "Changed buying cost", `${name}: ${input.cost ?? "empty"}`);
+    revalidatePath("/admin", "layout");
+    return { ok: true, message: "Saved" };
+  });
+}
+
 export async function addCategory(_: FormState, form: FormData): Promise<FormState> {
   const admin = await requireAdmin();
   return attempt(async () => {
@@ -193,9 +218,52 @@ export async function resendConfirmation(_: FormState, form: FormData): Promise<
 export async function markRefunded(form: FormData) {
   const admin = await requireAdmin();
   const orderId = z.uuid().parse(form.get("orderId"));
-  await db.update(orders).set({ refundDue: false }).where(eq(orders.id, orderId));
+  await markOrderRefunded(orderId);
   await audit(admin.id, "Marked as refunded", orderId);
   revalidatePath("/admin", "layout");
+}
+
+/* ---------- In-person sales ---------- */
+
+const amount = z.number({ error: "Every piece needs a price." }).int("Use whole shillings.").min(1, "Every piece needs a price.").max(10_000_000);
+const count = z.number({ error: "Every piece needs a count." }).int().min(1, "Every piece needs a count.").max(1000);
+const saleLines = z.array(z.object({
+  variantId: z.number().int().positive().nullable(), price: amount, quantity: count,
+  name: z.string().trim().max(120).default(""), cost: z.number().int("Use whole shillings.").min(0, "A buying cost cannot be below 0.").max(10_000_000).nullable().default(null),
+}).refine((l) => l.variantId !== null || l.name.length >= 2, "Type what the other piece is.")
+  .transform(({ variantId, name, cost, ...line }) => (variantId === null ? { variantId, name, cost, ...line } : { variantId, ...line })))
+  .min(1, "Add at least one piece.").max(60);
+
+export async function saveInPersonSale(_: FormState, form: FormData): Promise<FormState> {
+  const admin = await requireAdmin();
+  let orderId = "";
+  const result = await attempt(async () => {
+    const { phone, ...input } = read(z.object({
+      id: z.uuid(), lines: z.string().transform((v) => JSON.parse(v)).pipe(saleLines),
+      method: z.enum(keys<InPersonMethod>(inPersonMethods), { error: "Choose how the customer paid." }),
+      receipt: z.string().trim().max(60), name: z.string().trim().max(100), phone: z.string().trim().max(30), notes: z.string().trim().max(500), soldAt: localDate,
+    }), form);
+    const number = phone ? normalisePhone(phone) : "";
+    if (number === null) throw new UserError("That phone number is not a Kenyan mobile number. Leave it empty if you do not need it.");
+    if (input.soldAt && input.soldAt.getTime() > Date.now() + 60_000) throw new UserError("The time of the sale cannot be in the future.");
+    const order = await recordInPersonSale({ ...input, phone: number }, admin.id);
+    orderId = order.id;
+    await audit(admin.id, "Recorded in-person sale", order.id);
+    revalidatePath("/", "layout");
+  });
+  if (result.ok) redirect(`/admin/sell?saved=${orderId}`);
+  return result;
+}
+
+export async function undoInPersonSale(_: FormState, form: FormData): Promise<FormState> {
+  const admin = await requireAdmin();
+  return attempt(async () => {
+    const { orderId } = read(z.object({ orderId: z.uuid() }), form);
+    await cancelInPersonSale(orderId, admin.id);
+    await audit(admin.id, "Cancelled in-person sale", orderId);
+    revalidatePath("/", "layout");
+    return { ok: true, message: "The sale is cancelled and its pieces are back in stock." };
+  });
 }
 
 /* ---------- Promotions and banners ---------- */

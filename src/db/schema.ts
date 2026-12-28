@@ -92,6 +92,8 @@ export const products = pgTable("products", {
   price: integer("price").notNull(),
   /** The earlier price. When it is above `price`, the product shows as on sale. */
   compareAtPrice: integer("compare_at_price"),
+  /** What the shop paid for one piece. Only for the admin: null means not filled in yet. Never send it to the shop pages. */
+  cost: integer("cost"),
   images: jsonb("images").$type<string[]>().notNull().default([]),
   /** Which photo shows each colour, for example { "Navy": "/media/…" }. The photos are also in `images`. */
   colourImages: jsonb("colour_images").$type<Record<string, string>>().notNull().default({}),
@@ -101,7 +103,7 @@ export const products = pgTable("products", {
   ratingCount: integer("rating_count").notNull().default(0),
   createdAt: createdAt(),
   updatedAt: at("updated_at").notNull().defaultNow(),
-}, (t) => [index().on(t.categoryId), index().on(t.active, t.createdAt), check("price_positive", sql`${t.price} > 0`)]);
+}, (t) => [index().on(t.categoryId), index().on(t.active, t.createdAt), check("price_positive", sql`${t.price} > 0`), check("cost_not_negative", sql`${t.cost} >= 0`)]);
 
 export const variants = pgTable("variants", {
   id: serial("id").primaryKey(),
@@ -195,12 +197,16 @@ export const orderStatusEnum = pgEnum("order_status", [
   "pending_payment", "paid", "packed", "shipped", "delivered", "cancelled",
 ]);
 
+export const orderChannelEnum = pgEnum("order_channel", ["online", "in_person"]);
+
 export const orders = pgTable("orders", {
   id: uuid("id").primaryKey().defaultRandom(),
   number: serial("number").notNull().unique(),
   /** Unguessable part of the order link, so guests can follow an order without an account. */
   token: text("token").notNull().unique(),
   userId: text("user_id").references(() => user.id, { onDelete: "set null" }),
+  /** In-person sales are typed in by an admin. They have no delivery, and often no name, email or phone. */
+  channel: orderChannelEnum("channel").notNull().default("online"),
   status: orderStatusEnum("status").notNull().default("pending_payment"),
   name: text("name").notNull(),
   email: text("email").notNull(),
@@ -234,6 +240,8 @@ export const orderItems = pgTable("order_items", {
   colour: text("colour").notNull(),
   image: text("image"),
   price: integer("price").notNull(),
+  /** The buying cost of one piece when it was sold, so later changes do not rewrite old profit. Null means unknown. */
+  cost: integer("cost"),
   quantity: integer("quantity").notNull(),
 }, (t) => [index().on(t.orderId), index().on(t.productId)]);
 
@@ -245,7 +253,7 @@ export const orderEvents = pgTable("order_events", {
   createdAt: createdAt(),
 }, (t) => [index().on(t.orderId)]);
 
-export const paymentProviderEnum = pgEnum("payment_provider", ["mpesa", "card", "demo"]);
+export const paymentProviderEnum = pgEnum("payment_provider", ["mpesa", "card", "demo", "cash"]);
 export const paymentStatusEnum = pgEnum("payment_status", ["pending", "succeeded", "failed"]);
 
 export const payments = pgTable("payments", {
@@ -259,8 +267,10 @@ export const payments = pgTable("payments", {
   receipt: text("receipt"),
   message: text("message"),
   checkedAt: at("checked_at"),
+  /** When an admin gave this money back. */
+  refundedAt: at("refunded_at"),
   createdAt: createdAt(),
-}, (t) => [index().on(t.orderId)]);
+}, (t) => [index().on(t.orderId), index().on(t.createdAt)]);
 
 /* ---------- Reviews, newsletter, messages, audit ---------- */
 

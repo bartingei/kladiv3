@@ -3,10 +3,10 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
-import { BellIcon, ChartIcon, HeartIcon, HistoryIcon, MailIcon, OrdersIcon, ShirtIcon, StockIcon, TagIcon } from "@/components/icons";
+import { BellIcon, ChartIcon, HeartIcon, HistoryIcon, MailIcon, OrdersIcon, PaymentsIcon, ProfitIcon, SellIcon, ShirtIcon, StockIcon, TagIcon } from "@/components/icons";
 
 const icons: Record<string, ReactNode> = {
-  "/admin": <ChartIcon />, "/admin/orders": <OrdersIcon />, "/admin/products": <ShirtIcon />, "/admin/inventory": <StockIcon />, "/admin/promotions": <TagIcon />,
+  "/admin": <ChartIcon />, "/admin/orders": <OrdersIcon />, "/admin/sell": <SellIcon />, "/admin/payments": <PaymentsIcon />, "/admin/profit": <ProfitIcon />, "/admin/products": <ShirtIcon />, "/admin/inventory": <StockIcon />, "/admin/promotions": <TagIcon />,
   "/admin/reviews": <HeartIcon filled />, "/admin/messages": <MailIcon />, "/admin/subscribers": <BellIcon />, "/admin/activity": <HistoryIcon />,
 };
 

@@ -1,14 +1,14 @@
 import { eq } from "drizzle-orm";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { markRefunded, resendConfirmation, updateOrder } from "@/actions/admin";
+import { markRefunded, resendConfirmation, undoInPersonSale, updateOrder } from "@/actions/admin";
 import { ActionForm, Field } from "@/components/form";
 import { deliveryOptions, shop } from "@/config/shop";
 import { db } from "@/db";
 import { orders } from "@/db/schema";
 import { orderUrl } from "@/lib/email";
-import { formatDate, money, orderNumber, variantLabel } from "@/lib/format";
-import { findOrderByToken, nextStatuses, statusLabels, type OrderStatus } from "@/lib/orders";
+import { formatDate, money, orderNumber, paymentNames, variantLabel } from "@/lib/format";
+import { findOrderByToken, nextStatuses, orderLabel, orderProfit, statusLabels, type OrderStatus } from "@/lib/orders";
 import { requireAdmin } from "@/lib/session";
 import { whatsappLink } from "@/lib/whatsapp";
 
@@ -23,37 +23,46 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
   const [row] = await db.select({ token: orders.token }).from(orders).where(eq(orders.id, id));
   const { order, items, events, payments } = (row && (await findOrderByToken(row.token))) ?? notFound();
   const number = orderNumber(order.number);
-  const chat = whatsappLink(`Hello ${order.name}, this is ${shop.name} about your order ${number} (${statusLabels[order.status].toLowerCase()}). You can follow it here: ${orderUrl(order.token)}`, order.phone);
+  const inPerson = order.channel === "in_person";
+  const profit = orderProfit(order, items);
+  const chat = inPerson ? null : whatsappLink(`Hello ${order.name}, this is ${shop.name} about your order ${number} (${statusLabels[order.status].toLowerCase()}). You can follow it here: ${orderUrl(order.token)}`, order.phone);
   return (
     <>
       <h1>Order {number}</h1>
-      <p className="mt-1 text-muted">{statusLabels[order.status]}. Placed {formatDate(order.createdAt, true)}.</p>
+      <p className="mt-1 text-muted">{orderLabel(order)}. {inPerson ? "Sold" : "Placed"} {formatDate(order.createdAt, true)}.</p>
       {order.refundDue ? <form action={markRefunded} className="mt-4 flex flex-wrap items-center justify-between gap-3 bg-red-soft p-4"><input type="hidden" name="orderId" value={order.id} /><p className="text-red"><strong>Refund due.</strong> Send the money back with M-Pesa or Paystack, then mark it here.</p><button className="btn btn-line btn-small">I have refunded it</button></form> : null}
       <div className="mt-5 grid items-start gap-4 xl:grid-cols-[1.5fr_1fr]">
         <div className="grid gap-4">
           <section className="panel overflow-x-auto">
             <h2>Pieces</h2>
-            <table className="table mt-2"><thead><tr><th>Piece</th><th>Option</th><th>Count</th><th>Amount</th></tr></thead>
-              <tbody>{items.map((i) => <tr key={i.id}><td>{i.name}</td><td>{variantLabel(i)}</td><td>{i.quantity}</td><td className="whitespace-nowrap">{money(i.price * i.quantity)}</td></tr>)}</tbody>
+            <table className="table mt-2"><thead><tr><th>Piece</th><th>Option</th><th>Count</th><th>Buying cost</th><th>Amount</th></tr></thead>
+              <tbody>{items.map((i) => <tr key={i.id}><td>{i.name}</td><td>{variantLabel(i)}</td><td>{i.quantity}</td><td className="whitespace-nowrap">{i.cost === null ? <span className="text-muted">Not known</span> : money(i.cost * i.quantity)}</td><td className="whitespace-nowrap">{money(i.price * i.quantity)}</td></tr>)}</tbody>
               <tfoot>
-                {order.discount ? <tr><td colSpan={3}>Discount ({order.promoCode})</td><td>-{money(order.discount)}</td></tr> : null}
-                <tr><td colSpan={3}>Delivery</td><td>{money(order.deliveryFee)}</td></tr><tr className="font-medium"><td colSpan={3}>Total</td><td>{money(order.total)}</td></tr>
+                {order.discount ? <tr><td colSpan={4}>Discount ({order.promoCode})</td><td>-{money(order.discount)}</td></tr> : null}
+                {inPerson ? null : <tr><td colSpan={4}>Delivery</td><td>{money(order.deliveryFee)}</td></tr>}<tr className="font-medium"><td colSpan={4}>Total</td><td>{money(order.total)}</td></tr>
+                {order.paidAt && order.status !== "cancelled" ? <tr><td colSpan={4}>Profit on pieces</td><td className="whitespace-nowrap">{profit === null ? <span className="text-muted">Not known</span> : money(profit)}</td></tr> : null}
               </tfoot>
             </table>
           </section>
           <section className="panel overflow-x-auto"><h2>Payments</h2>
-            {payments.length ? <table className="table mt-2"><thead><tr><th>When</th><th>How</th><th>Result</th><th>Receipt</th><th>Amount</th></tr></thead><tbody>{payments.map((p) => <tr key={p.id}><td>{formatDate(p.createdAt, true)}</td><td>{{ mpesa: "M-Pesa", card: "Card", demo: "Test" }[p.provider]}</td><td>{paymentStatus[p.status]}{p.message ? `: ${p.message}` : ""}</td><td>{p.receipt}</td><td className="whitespace-nowrap">{money(p.amount)}</td></tr>)}</tbody></table> : <p className="mt-2">None yet.</p>}
+            {payments.length ? <table className="table mt-2"><thead><tr><th>When</th><th>How</th><th>Result</th><th>Receipt</th><th>Amount</th></tr></thead><tbody>{payments.map((p) => <tr key={p.id}><td>{formatDate(p.createdAt, true)}</td><td>{paymentNames[p.provider]}</td><td>{paymentStatus[p.status]}{p.refundedAt ? `, given back ${formatDate(p.refundedAt)}` : ""}{p.message ? `: ${p.message}` : ""}</td><td>{p.receipt}</td><td className="whitespace-nowrap">{money(p.amount)}</td></tr>)}</tbody></table> : <p className="mt-2">None yet.</p>}
           </section>
           <section className="panel"><h2>History</h2><ul className="mt-2 grid gap-1">{events.map((e) => <li key={e.id}><span className="text-muted">{formatDate(e.createdAt, true)}</span> {statusLabels[e.status]}{e.note ? `. ${e.note}` : ""}</li>)}</ul></section>
         </div>
         <div className="grid gap-4">
           <section className="panel">
             <h2>Customer</h2>
-            <p className="mt-2">{order.name}<br /><a className="link" href={`tel:+${order.phone}`}>+{order.phone}</a>{order.otherPhone ? <><br /><a className="link" href={`tel:+${order.otherPhone}`}>+{order.otherPhone}</a></> : null}<br /><a className="link break-all" href={`mailto:${order.email}`}>{order.email}</a></p>
-            <p className="mt-3"><strong>{deliveryOptions.find((d) => d.id === order.delivery)?.label ?? order.delivery}</strong><br /><span className="whitespace-pre-line">{order.address}</span></p>
+            <p className="mt-2">{order.name}{order.phone ? <><br /><a className="link" href={`tel:+${order.phone}`}>+{order.phone}</a></> : null}{order.otherPhone ? <><br /><a className="link" href={`tel:+${order.otherPhone}`}>+{order.otherPhone}</a></> : null}{order.email ? <><br /><a className="link break-all" href={`mailto:${order.email}`}>{order.email}</a></> : null}</p>
+            {inPerson ? null : <p className="mt-3"><strong>{deliveryOptions.find((d) => d.id === order.delivery)?.label ?? order.delivery}</strong><br /><span className="whitespace-pre-line">{order.address}</span></p>}
             {order.notes ? <p className="mt-3">Note: {order.notes}</p> : null}
             {chat ? <a className="btn btn-line btn-small mt-4" href={chat} target="_blank" rel="noopener">Message on WhatsApp</a> : null}
           </section>
+          {inPerson && order.status !== "cancelled" ? (
+            <section className="panel"><h2>Returned or a mistake?</h2>
+              <p className="mb-3">Give the customer their {money(order.total)} back first. Then cancel the sale here: its pieces go back in stock, and it no longer counts in your sales and profit.</p>
+              <ActionForm action={undoInPersonSale} submit="Cancel sale and restock" buttonClass="btn btn-line w-full"><input type="hidden" name="orderId" value={order.id} /></ActionForm>
+            </section>
+          ) : null}
           {nextStatuses[order.status].length ? (
             <section className="panel grid gap-5"><h2>Next step</h2>
               {nextStatuses[order.status].map((s) => (
@@ -65,7 +74,7 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
               <p className="text-sm text-muted">The customer gets an email when the order is sent or cancelled.</p>
             </section>
           ) : null}
-          {order.paidAt && order.status !== "cancelled" ? (
+          {order.paidAt && !inPerson && order.status !== "cancelled" ? (
             <section className="panel"><p className="mb-3">{order.confirmationSentAt ? `Confirmation email sent ${formatDate(order.confirmationSentAt, true)}.` : "The confirmation email has not been sent."}</p>
               <ActionForm action={resendConfirmation} submit={order.confirmationSentAt ? "Send it again" : "Send it now"} buttonClass="btn btn-line btn-small"><input type="hidden" name="orderId" value={order.id} /></ActionForm></section>
           ) : null}

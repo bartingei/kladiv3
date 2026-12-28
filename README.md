@@ -38,6 +38,8 @@ To turn the test shop into the real one: fill in the payment and email values, r
 
 - **Stock** is taken when an order is placed, under a row lock, so a single piece cannot be sold twice. Unpaid orders are cancelled after 30 minutes and the stock goes back. This happens during normal visits, and also through `/api/cron/release`.
 - **Payments** are confirmed only by the provider: a Paystack lookup, or the Safaricom callback or status check. Wrong amounts, double payments and payments that arrive after the piece was sold are flagged as "refund due" in the admin. Refunds themselves are made in M-Pesa or Paystack.
+- **Profit** is what pieces sold for, after discounts, less their buying cost. The cost is copied onto each sale, so changing it later does not rewrite old profit. Pieces without a cost are left out and counted separately. Delivery fees, Paystack's charges and other expenses are not part of it.
+- **In-person sales** are orders with the channel `in_person`, recorded at `/admin/sell`. They use the same stock, so a piece cannot also be sold online.
 - **Prices and discounts** are always worked out on the server.
 - **Reviews** need a paid order and are checked by an admin before they show.
 - **Newsletter** sign-ups confirm by email. The admin exports the list; sending campaigns is done in your email tool.
