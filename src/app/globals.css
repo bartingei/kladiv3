@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-/* The original Kladi site (../src) in soft, neumorphic surfaces: everything is one pale grey, raised or pressed by a light and a dark shadow. See CLAUDE.md. */
+/* The original Kladi site (Kladi 2.0) in soft, neumorphic surfaces: everything is one pale grey, raised or pressed by a light and a dark shadow. See CLAUDE.md. */
 @theme {
   --font-sans: Arial, Helvetica, sans-serif;
   --font-hero: "Franklin Gothic Medium", "Arial Narrow", Arial, sans-serif;

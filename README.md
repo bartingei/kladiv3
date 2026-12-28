@@ -1,7 +1,7 @@
-# Thrift shop storefront
+# Kladi
 
 A full shop built from the Kladi 2.0 blueprint: same name, tagline, colours and catalogue, on a new base that can take real orders.
-Next.js, Postgres (Drizzle), Better Auth, Tailwind. It does not touch the Kladi 2.0 app in the folder above.
+Next.js, Postgres (Drizzle), Better Auth, Tailwind.
 
 ## Run it
 

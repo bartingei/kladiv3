@@ -1,6 +1,6 @@
 ## Design
 
-The shop is the original Kladi site in `../src` (its colours, type, photos and layout) with neumorphic surfaces. The owner asked for both, so check new pages against it (`Home`, `Shop`, `Cart`, `Contact`, `Login`, `LandingPage`) and do not bring in another style.
+The shop is the original Kladi site, from the `src` folder of the Kladi 2.0 repository (its colours, type, photos and layout) with neumorphic surfaces. The owner asked for both, so check new pages against it (`Home`, `Shop`, `Cart`, `Contact`, `Login`, `LandingPage`) and do not bring in another style.
 
 - Tokens and shared classes are in `src/app/globals.css`, starting from the original values.
 - Arial everywhere. Photo headings use Franklin Gothic or Arial Narrow, in capitals.
