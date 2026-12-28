@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { BoxIcon, CheckIcon, HomeIcon, ShippingIcon } from "@/components/icons";
 import { PayAgain, PaymentWatcher } from "@/components/payment-panel";
 import { deliveryOptions, shop } from "@/config/shop";
 import { formatDate, money, orderNumber, variantLabel } from "@/lib/format";
@@ -12,6 +13,7 @@ import { whatsappLink } from "@/lib/whatsapp";
 
 export const metadata: Metadata = { title: "Your order", robots: { index: false, follow: false }, referrer: "no-referrer" };
 
+const stepIcons: Partial<Record<OrderStatus, React.ReactNode>> = { paid: <CheckIcon />, packed: <BoxIcon />, shipped: <ShippingIcon />, delivered: <HomeIcon /> };
 const steps: OrderStatus[] = ["paid", "packed", "shipped", "delivered"];
 
 export default async function OrderPage({ params }: { params: Promise<{ token: string }> }) {
@@ -56,7 +58,7 @@ export default async function OrderPage({ params }: { params: Promise<{ token: s
         <ol className="panel grid grid-cols-4 gap-2 text-center" aria-label="Progress">
           {steps.map((s, i) => (
             <li key={s} aria-current={i === reached ? "step" : undefined} className={`rounded-md px-1 py-2.5 text-sm font-bold sm:text-base ${i <= reached ? "bg-green text-white" : "bg-ground text-muted"}`}>
-              {statusLabels[s]}<span className="sr-only">{i <= reached ? " (done)" : " (not yet)"}</span>
+              <span className="mb-1 grid place-items-center text-xl">{stepIcons[s]}</span>{statusLabels[s]}<span className="sr-only">{i <= reached ? " (done)" : " (not yet)"}</span>
             </li>
           ))}
         </ol>

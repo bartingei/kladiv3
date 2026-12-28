@@ -2,6 +2,13 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import type { ReactNode } from "react";
+import { BellIcon, ChartIcon, HeartIcon, HistoryIcon, MailIcon, OrdersIcon, ShirtIcon, StockIcon, TagIcon } from "@/components/icons";
+
+const icons: Record<string, ReactNode> = {
+  "/admin": <ChartIcon />, "/admin/orders": <OrdersIcon />, "/admin/products": <ShirtIcon />, "/admin/inventory": <StockIcon />, "/admin/promotions": <TagIcon />,
+  "/admin/reviews": <HeartIcon filled />, "/admin/messages": <MailIcon />, "/admin/subscribers": <BellIcon />, "/admin/activity": <HistoryIcon />,
+};
 
 export function AdminNav({ items }: { items: { href: string; label: string; count?: number }[] }) {
   const path = usePathname();
@@ -13,7 +20,7 @@ export function AdminNav({ items }: { items: { href: string; label: string; coun
           return (
             <li key={i.href}>
               <Link href={i.href} aria-current={on ? "page" : undefined} className="flex min-h-11 items-center justify-between gap-2 px-4 font-bold text-gold hover:text-white aria-[current=page]:bg-gold aria-[current=page]:text-ink">
-                {i.label}{i.count ? <span className="rounded-full bg-white px-2 text-xs text-ink">{i.count}</span> : null}
+                <span className="flex items-center gap-3">{icons[i.href]}{i.label}</span>{i.count ? <span className="rounded-full bg-white px-2 text-xs text-ink">{i.count}</span> : null}
               </Link>
             </li>
           );

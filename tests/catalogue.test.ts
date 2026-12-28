@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { db } from "@/db";
 import { variants } from "@/db/schema";
-import { getCategories, newArrivals, parseFilters, recommend, reviewState, searchProducts } from "@/lib/catalogue";
+import { filterOptions, getCategories, newArrivals, parseFilters, recommend, reviewState, searchProducts } from "@/lib/catalogue";
 import { placeOrder, recordPaymentSuccess } from "@/lib/orders";
 import { eq } from "drizzle-orm";
 import { user } from "@/db/schema";
@@ -29,6 +29,9 @@ describe("search, filters and sorting", () => {
     expect((await names({ size: "L" })).sort()).toEqual(["Denim Jacket", "Wool Coat"]);
     expect(await names({ size: "M", max: "3000" })).toEqual(["Denim Jacket"]);
     expect(await names({ sale: "1" })).toEqual(["Wool Coat"]);
+    expect(await names({ stock: "out" })).toEqual(["Beanie"]);
+    expect((await names({ stock: "in" })).length).toBe(3);
+    expect((await filterOptions(null)).availability).toEqual({ in: 3, out: 1 });
     expect(await names({ condition: "excellent" })).toEqual(["Wool Coat"]);
     expect(await names({}, "skirts")).toEqual(["Pleated Skirt"]);
   });

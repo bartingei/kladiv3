@@ -20,13 +20,13 @@ export function Price({ price, was }: { price: number; was: number | null }) {
   );
 }
 
-export async function ProductGrid({ products, priority = 0, children }: { products: Product[]; priority?: number; children?: React.ReactNode }) {
+export async function ProductGrid({ products, priority = 0, row = false, children }: { products: Product[]; priority?: number; row?: boolean; children?: React.ReactNode }) {
   const [wished, cart] = await Promise.all([getWishedIds(), getCart()]);
   const inCart = new Map(cart.items.map((i) => [i.variantId, i.quantity]));
   return (
-    <ul className="mx-auto grid max-w-[87.5rem] grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-6 p-5">
+    <ul className={`mx-auto max-w-[87.5rem] gap-6 p-5 ${row ? "flex snap-x scroll-px-5 overflow-x-auto pb-8 [scrollbar-width:none]" : "grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))]"}`}>
       {products.map((p, i) => (
-        <li key={p.id} className="card relative">
+        <li key={p.id} className={`card relative ${row ? "w-60 shrink-0 snap-start" : ""}`}>
           <div className="p-3">
             <div className="relative aspect-square">
               {p.images[0] ? <Image src={p.images[0]} alt="" fill sizes="(min-width: 768px) 280px, 90vw" loading={i < priority ? "eager" : "lazy"} className={`object-contain ${p.stock ? "" : "opacity-40 grayscale"}`} /> : null}

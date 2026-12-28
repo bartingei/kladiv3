@@ -2,8 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { applyCode, removeCode } from "@/actions/cart";
 import { CartLine } from "@/components/cart-lines";
+import { CartTabs } from "@/components/cart-tabs";
 import { ActionForm } from "@/components/form";
 import { ProductGrid } from "@/components/product-card";
+import { Slider } from "@/components/slider";
 import { getCart } from "@/lib/cart";
 import { newArrivals, recommend } from "@/lib/catalogue";
 import { money } from "@/lib/format";
@@ -12,11 +14,12 @@ export const metadata: Metadata = { title: "Your cart", robots: { index: false }
 
 export default async function CartPage() {
   const cart = await getCart();
-  const suggestions = cart.items.length ? await recommend(cart.items.map((i) => i.productId), 4) : await newArrivals(4);
+  const suggestions = cart.items.length ? await recommend(cart.items.map((i) => i.productId), 10) : await newArrivals(10);
   return (
     <div className="pt-11 pb-8">
       <div className="wrap">
       <h1 className="page-title">Your shopping cart</h1>
+      <CartTabs current="cart" />
       {cart.items.length ? (
         <div className="grid gap-8 lg:grid-cols-[2fr_1fr]">
           <ul className="grid content-start gap-5">{cart.items.map((line) => <CartLine key={line.variantId} line={line} />)}</ul>
@@ -44,7 +47,7 @@ export default async function CartPage() {
         </div>
       ) : <div className="panel p-12 text-center"><p className="text-lg">There is nothing in it yet.</p><Link href="/shop" className="btn btn-line mt-5">Start shopping</Link></div>}
       </div>
-      {suggestions.length ? <section className="mt-16" aria-labelledby="more"><h2 id="more" className="text-center">{cart.items.length ? "Goes well with your cart" : "New in"}</h2><ProductGrid products={suggestions} /></section> : null}
+      {suggestions.length ? <section className="mt-16" aria-labelledby="more"><Slider label="more pieces" heading={<h2 id="more">{cart.items.length ? "Goes well with your cart" : "New in"}</h2>}><ProductGrid products={suggestions} row /></Slider></section> : null}
     </div>
   );
 }

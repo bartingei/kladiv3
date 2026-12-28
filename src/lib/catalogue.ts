@@ -16,7 +16,7 @@ export type Sort = keyof typeof sorts;
 
 export type Filters = {
   q: string; category: string | null; department: Department[]; size: string[]; colour: string[]; condition: Condition[];
-  min: number | null; max: number | null; sale: boolean; sort: Sort; page: number;
+  min: number | null; max: number | null; sale: boolean; stock: "in" | "out" | null; sort: Sort; page: number;
 };
 export type RawParams = Record<string, string | string[] | undefined>;
 
@@ -39,13 +39,14 @@ export function parseFilters(params: RawParams, category: string | null = null):
     min: number(params.min),
     max: number(params.max),
     sale: first(params.sale) === "1",
+    stock: params.stock === "in" || params.stock === "out" ? params.stock : null,
     sort: Object.hasOwn(sorts, sort) ? (sort as Sort) : "newest",
     page: Math.min(Math.max(number(params.page) ?? 1, 1), 500),
   };
 }
 
 export const activeFilterCount = (f: Filters) =>
-  f.department.length + f.size.length + f.colour.length + f.condition.length + (f.min !== null || f.max !== null ? 1 : 0) + (f.sale ? 1 : 0);
+  f.department.length + f.size.length + f.colour.length + f.condition.length + (f.min !== null || f.max !== null ? 1 : 0) + (f.sale ? 1 : 0) + (f.stock ? 1 : 0);
 
 // Drizzle drops the table name from columns in single-table selects, which would change what these subqueries mean.
 const productId = sql.raw('"products"."id"');
@@ -86,6 +87,7 @@ function conditionsFor(f: Filters): SQL[] {
   if (f.min !== null) where.push(gte(products.price, f.min));
   if (f.max !== null) where.push(lte(products.price, f.max));
   if (f.sale) where.push(onSale);
+  if (f.stock) where.push(f.stock === "in" ? sql`${inStock} > 0` : sql`${inStock} = 0`);
   if (f.size.length || f.colour.length)
     where.push(exists(db.select({ x: sql`1` }).from(variants).where(and(
       eq(variants.productId, products.id), gt(variants.stock, 0), eq(variants.archived, false),
@@ -122,12 +124,18 @@ export const sortSizes = (sizes: string[]) =>
     return a.localeCompare(b, "en", { numeric: true });
   });
 
-/** Sizes and colours that can be bought now, for the filter list. */
+/** Sizes and colours that can be bought now, and how many pieces are in stock or sold out, for the filter list. */
 export async function filterOptions(category: string | null) {
-  const rows = await db.selectDistinct({ size: variants.size, colour: variants.colour }).from(variants)
+  const inCategory = and(eq(products.active, true), category ? eq(categories.slug, category) : undefined);
+  const [rows, [availability]] = await Promise.all([
+    db.selectDistinct({ size: variants.size, colour: variants.colour }).from(variants)
     .innerJoin(products, eq(products.id, variants.productId)).innerJoin(categories, eq(categories.id, products.categoryId))
-    .where(and(eq(products.active, true), eq(variants.archived, false), gt(variants.stock, 0), category ? eq(categories.slug, category) : undefined));
+    .where(and(eq(products.active, true), eq(variants.archived, false), gt(variants.stock, 0), category ? eq(categories.slug, category) : undefined)),
+    db.select({ in: sql<number>`count(*) filter (where ${inStock} > 0)`.mapWith(Number), out: sql<number>`count(*) filter (where ${inStock} = 0)`.mapWith(Number) })
+      .from(products).innerJoin(categories, eq(categories.id, products.categoryId)).where(inCategory),
+  ]);
   return {
+    availability,
     sizes: sortSizes([...new Set(rows.map((r) => r.size))]),
     colours: [...new Set(rows.map((r) => r.colour).filter(Boolean))].sort(),
   };
@@ -143,6 +151,18 @@ const listProducts = (where: SQL | undefined, order: SQL[], limit: number) =>
     .orderBy(...order, desc(products.id)).limit(limit) as Promise<ProductCard[]>;
 
 export const newArrivals = (limit: number) => listProducts(undefined, [desc(products.featured), desc(products.createdAt)], limit);
+const forDepartment = (d: Department) => inArray(products.department, d === "women" || d === "men" ? [d, "unisex"] : [d]);
+export const featuredFor = (department: Department, limit: number) => listProducts(forDepartment(department), [desc(products.featured), desc(products.createdAt)], limit);
+
+/** Pieces added in the last seven days that can still be bought. */
+export async function newThisWeek(limit: number) {
+  const recent = sql`${products.createdAt} > now() - interval '7 days'`;
+  const [items, [{ total }]] = await Promise.all([
+    listProducts(recent, [desc(products.createdAt)], limit),
+    db.select({ total: sql<number>`count(*)`.mapWith(Number) }).from(products).where(and(eq(products.active, true), sql`${inStock} > 0`, recent)),
+  ]);
+  return { items, total };
+}
 export const saleProducts = (limit: number) => listProducts(onSale, [desc(sql`${products.compareAtPrice} - ${products.price}`)], limit);
 export const productsByIds = (ids: number[]) => (ids.length ? listProducts(inArray(products.id, ids), [], 24) : Promise.resolve([]));
 

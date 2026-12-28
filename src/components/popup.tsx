@@ -28,11 +28,11 @@ export function Popup({ banner }: { banner: Banner }) {
   const close = () => dialog.current?.close();
   return (
     <dialog ref={dialog} aria-labelledby="popup-title" onClick={(e) => { if (e.target === e.currentTarget) close(); }}
-      className="m-auto w-[min(28rem,calc(100vw-2rem))] rounded-lg bg-white p-0 text-ink backdrop:bg-ink/60">
+      className="m-auto w-[min(28rem,calc(100vw-2rem))] glass rounded-lg p-0 text-ink backdrop:bg-ink/60">
       <div className="p-6">
         <div className="flex items-start justify-between gap-4">
           <h2 id="popup-title" className="text-gold">{banner.title}</h2>
-          <button type="button" onClick={close} aria-label="Close" className="-mr-3 -mt-3 grid size-11 shrink-0 place-items-center"><CloseIcon /></button>
+          <button type="button" onClick={close} aria-label="Close" className="-mr-3 -mt-3 grid size-11 shrink-0 place-items-center"><CloseIcon size={18} /></button>
         </div>
         {banner.body ? <p className="mt-2 text-muted">{banner.body}</p> : null}
         {banner.collectEmail ? (

@@ -47,7 +47,11 @@
 
 @utility wrap { width: 100%; max-width: 75rem; margin-inline: auto; padding-inline: 1.25rem; }
 /* The see-through black of the navigation bar and footer. */
-@utility glass-dark { background: rgba(0, 0, 0, .8); backdrop-filter: blur(5px); }
+@utility glass-dark { background: rgba(0, 0, 0, .72); backdrop-filter: blur(14px) saturate(1.4); border-bottom: 1px solid rgba(255, 255, 255, .12); }
+/* Frosted white, for controls and cards that sit on a photo or over the page. */
+@utility glass { background: rgba(255, 255, 255, .82); backdrop-filter: blur(14px) saturate(1.5); border: 1px solid rgba(255, 255, 255, .7); box-shadow: 0 4px 18px rgba(0, 0, 0, .14); }
+/* Clear glass with white text, only on the dark photos. */
+@utility glass-clear { background: rgba(255, 255, 255, .13); backdrop-filter: blur(16px) saturate(1.4); border: 1px solid rgba(255, 255, 255, .28); box-shadow: 0 8px 30px rgba(0, 0, 0, .35); }
 
 @layer components {
   /* Photos behind a dark fade, with the gold name on top. They start under the 3.5rem navigation bar. */
@@ -57,9 +61,13 @@
   .hero-shop { --photo: url("/images/shop.webp"); --photo-phone: url("/images/shop-phone.webp"); }
   .hero-cart { --photo: url("/images/cart.webp"); --photo-phone: url("/images/cart-phone.webp"); background-image: linear-gradient(rgba(0, 0, 0, .7), rgba(0, 0, 0, .7)), var(--photo-phone); }
   @media (min-width: 48rem) {
-    .hero { background-image: linear-gradient(rgba(0, 0, 0, .8), rgba(0, 0, 0, .4)), var(--photo); background-attachment: fixed; }
+    .hero { background-image: linear-gradient(rgba(0, 0, 0, .8), rgba(0, 0, 0, .4)), var(--photo); }
     .hero-cart { background-image: linear-gradient(rgba(0, 0, 0, .7), rgba(0, 0, 0, .7)), var(--photo); }
   }
+
+  /* A photo strip across the page. */
+  .photo-band { background: linear-gradient(rgba(0, 0, 0, .65), rgba(0, 0, 0, .65)), var(--photo-phone) center / cover no-repeat; }
+  @media (min-width: 48rem) { .photo-band { background-image: linear-gradient(rgba(0, 0, 0, .65), rgba(0, 0, 0, .65)), var(--photo) } }
 
   .page-title { margin-bottom: 1.875rem; color: var(--color-gold); font-size: clamp(2rem, 5vw, 2.5rem); text-align: center; text-transform: uppercase; }
 
@@ -80,16 +88,28 @@
   .panel { padding: 1.25rem; background: #fff; border-radius: 10px; box-shadow: var(--shadow-panel); }
   .panel > h2:first-child, .panel > legend:first-child { margin-bottom: 1rem; color: var(--color-gold); font-size: 1.5rem; font-weight: 700; text-align: center; }
 
+  .chip { display: inline-flex; align-items: center; gap: .5rem; min-height: 2.75rem; padding: 0 .875rem; border-radius: var(--radius-md); background: #666; color: #fff; font-weight: 700; transition: background-color .3s ease; }
+  .chip:hover { background: var(--color-dark); }
+  .chip[aria-pressed="true"], .chip[aria-current="page"] { background: var(--color-gold-dark); }
+  .chip-clear { background: rgba(255, 255, 255, .14); border: 1px solid rgba(255, 255, 255, .3); }
+  .chip-clear:hover { background: rgba(255, 255, 255, .28); }
+
   /* Product cards. */
   .card { display: flex; flex-direction: column; overflow: hidden; background: #fff; border-radius: var(--radius-lg); box-shadow: var(--shadow-card); transition: transform .25s ease, box-shadow .25s ease; }
   .card:hover { transform: translateY(-6px); box-shadow: var(--shadow-lift); }
 
   /* Forms on the see-through box over the cart photo. */
-  .auth { width: 100%; max-width: 25rem; padding: 1.875rem 1.5rem; color: #fff; background: rgba(60, 60, 60, .45); backdrop-filter: blur(35px); border-radius: var(--radius-lg); box-shadow: 5px 5px 15px rgba(0, 0, 0, .5); }
+  .auth { width: 100%; max-width: 25rem; padding: 1.875rem 1.5rem; color: #fff; background: rgba(60, 60, 60, .45); backdrop-filter: blur(35px); border: 1px solid rgba(255, 255, 255, .22); border-radius: var(--radius-lg); box-shadow: 5px 5px 15px rgba(0, 0, 0, .5); }
   .auth h1 { padding: 0 0 1.5rem; color: #fff; font-family: var(--font-sans); font-size: 1.5rem; text-align: center; text-transform: none; text-shadow: none; }
   .auth .text-muted { color: #e2e2e2; }
   .auth .link:hover { color: rgb(150, 197, 255); }
   .auth .field { border-color: transparent; }
+
+  .glass-cards .card { background: rgba(255, 255, 255, .84); backdrop-filter: blur(14px) saturate(1.4); border: 1px solid rgba(255, 255, 255, .6); }
+  .glass-cards .card img { mix-blend-mode: multiply; }
+  /* Room for the buy bar on phones, so it never covers the end of the page. */
+  body:has(.buy-bar) { padding-bottom: 5rem; }
+  @media (min-width: 64rem) { body:has(.buy-bar) { padding-bottom: 0; } }
 
   .prose { max-width: 42rem; margin-inline: auto; }
   .prose h2 { margin: 2rem 0 .5rem; }

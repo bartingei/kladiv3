@@ -5,9 +5,10 @@ import { submitReview } from "@/actions/customer";
 import { BuyBox, RememberView } from "@/components/buy-box";
 import { ActionForm } from "@/components/form";
 import { Gallery } from "@/components/gallery";
-import { Stars, WhatsAppIcon } from "@/components/icons";
+import { ShirtIcon, Stars, StoreIcon, TagIcon, TruckIcon, WhatsAppIcon } from "@/components/icons";
 import { JsonLd } from "@/components/json-ld";
 import { Price, ProductGrid } from "@/components/product-card";
+import { Slider } from "@/components/slider";
 import { WishButton } from "@/components/wish-button";
 import { conditions, departments, shop } from "@/config/shop";
 import { getProduct, recommend, reviewState } from "@/lib/catalogue";
@@ -34,7 +35,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function ProductPage({ params }: Props) {
   const product = await load(params);
-  const [user, wished, related] = await Promise.all([getUser(), getWishedIds(), recommend([product.id], 4)]);
+  const [user, wished, related] = await Promise.all([getUser(), getWishedIds(), recommend([product.id], 10)]);
   const canReview = user ? await reviewState(user.id, product.id) : "not-bought";
   const url = `${shop.url}/product/${product.slug}`;
   const stock = product.variants.reduce((sum, v) => sum + v.stock, 0);
@@ -61,7 +62,7 @@ export default async function ProductPage({ params }: Props) {
         ],
       }} />
       <RememberView id={product.id} />
-      <nav aria-label="Breadcrumb" className="wrap flex min-h-11 items-center gap-1.5 pt-4"><Link className="link" href="/shop">Shop</Link> / <Link className="link" href={`/shop/${product.category.slug}`}>{product.category.name}</Link></nav>
+      <nav aria-label="Breadcrumb" className="wrap flex min-h-11 items-center gap-1.5 pt-4"><Link className="link" href="/">Home</Link> / <Link className="link" href="/shop">Shop</Link> / <Link className="link" href={`/shop/${product.category.slug}`}>{product.category.name}</Link></nav>
       <div className="wrap pt-2"><div className="grid gap-8 rounded-lg bg-white p-5 shadow-card md:p-8 lg:grid-cols-2 lg:gap-12">
         <Gallery images={product.images} name={product.name} />
         <div className="grid content-start gap-5">
@@ -70,17 +71,17 @@ export default async function ProductPage({ params }: Props) {
             {off ? <p className="font-bold text-red">{off}% off</p> : null}
             {product.ratingCount ? <a href="#reviews" className="mt-1 inline-flex min-h-8 items-center gap-2"><Stars value={product.ratingAverage} /> {product.ratingCount} {product.ratingCount === 1 ? "review" : "reviews"}</a> : null}
           </div>
-          <BuyBox variants={product.variants.map(({ id, size, colour, stock }) => ({ id, size, colour, stock }))} />
+          <BuyBox variants={product.variants.map(({ id, size, colour, stock }) => ({ id, size, colour, stock }))} name={product.name} price={money(product.price)} />
           <div className="grid gap-2 sm:grid-cols-2">
             <WishButton productId={product.id} slug={product.slug} name={product.name} wished={wished.has(product.id)} withLabel />
-            {chat ? <a className="btn btn-line" href={chat} target="_blank" rel="noopener"><WhatsAppIcon /> Ask on WhatsApp</a> : null}
+            {chat ? <a className="btn btn-line" href={chat} target="_blank" rel="noopener"><WhatsAppIcon size={20} /> Ask on WhatsApp</a> : null}
           </div>
           {product.description ? <p className="whitespace-pre-line">{product.description}</p> : null}
           <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 border-t border-line pt-4">
-            <dt className="font-bold">Condition</dt><dd>{conditions[product.condition].label}. {conditions[product.condition].note}</dd>
-            {product.brand ? <><dt className="font-bold">Brand</dt><dd>{product.brand}</dd></> : null}
-            <dt className="font-bold">For</dt><dd>{departments[product.department]}</dd>
-            <dt className="font-bold">Delivery</dt><dd><Link className="link" href="/help">See fees and returns</Link></dd>
+            <dt className="flex items-center gap-2 font-bold"><TagIcon className="text-gold-dark" />Condition</dt><dd>{conditions[product.condition].label}. {conditions[product.condition].note}</dd>
+            {product.brand ? <><dt className="flex items-center gap-2 font-bold"><StoreIcon className="text-gold-dark" />Brand</dt><dd>{product.brand}</dd></> : null}
+            <dt className="flex items-center gap-2 font-bold"><ShirtIcon className="text-gold-dark" />For</dt><dd>{departments[product.department]}</dd>
+            <dt className="flex items-center gap-2 font-bold"><TruckIcon className="text-gold-dark" />Delivery</dt><dd><Link className="link" href="/help">See fees and returns</Link></dd>
           </dl>
         </div>
       </div></div>
@@ -105,7 +106,7 @@ export default async function ProductPage({ params }: Props) {
         ) : <p>No reviews yet.</p>}
       </section>
 
-      {related.length ? <section className="py-12" aria-labelledby="related"><h2 id="related" className="text-center">You might also like</h2><ProductGrid products={related} /></section> : null}
+      {related.length ? <section className="py-12" aria-labelledby="related"><Slider label="You might also like" heading={<h2 id="related">You might also like</h2>}><ProductGrid products={related} row /></Slider></section> : null}
     </div>
   );
 }
