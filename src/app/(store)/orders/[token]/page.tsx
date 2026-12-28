@@ -3,13 +3,14 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { RateOrder } from "@/components/feedback";
-import { BoxIcon, CheckIcon, HomeIcon, ShippingIcon } from "@/components/icons";
+import { BoxIcon, CallIcon, CheckIcon, HomeIcon, ShippingIcon, WhatsAppIcon } from "@/components/icons";
 import { PayAgain, PaymentWatcher } from "@/components/payment-panel";
 import { deliveryOptions, shop } from "@/config/shop";
 import { formatDate, money, orderNumber, variantLabel } from "@/lib/format";
 import { findOrderByToken, statusLabels, type OrderStatus } from "@/lib/orders";
 import { availableMethods, isPaystackTest, refreshPayments } from "@/lib/payments";
 import { orderFeedback } from "@/lib/reviews";
+import { phoneText } from "@/lib/rider";
 import { orderSnapshot } from "@/lib/snapshot";
 import { whatsappLink } from "@/lib/whatsapp";
 
@@ -34,6 +35,9 @@ export default async function OrderPage({ params }: { params: Promise<{ token: s
   const feedback = await orderFeedback(order.id);
   const reached = steps.indexOf(order.status);
   const chat = whatsappLink(`Hello ${shop.name}, I am asking about order ${number}.`);
+  // The rider's number is only for this delivery, so it goes away once the order has arrived.
+  const riderPhone = order.status === "shipped" ? order.riderPhone : null;
+  const riderChat = riderPhone ? whatsappLink(`Hello${order.courier ? ` ${order.courier}` : ""}, I am ${order.name}. You have my ${shop.name} order, tracking number ${order.trackingNumber ?? number}.`, riderPhone) : null;
   const receipt = payments.find((p) => p.status === "succeeded")?.receipt;
   return (
     <div className="wrap max-w-4xl py-11">
@@ -66,7 +70,17 @@ export default async function OrderPage({ params }: { params: Promise<{ token: s
           ))}
         </ol>
       ) : null}
-      {order.trackingNumber || order.courier ? <p className="mt-4">{order.courier ? <>Courier: <strong>{order.courier}</strong>. </> : null}{order.trackingNumber ? <>Tracking number: <strong>{order.trackingNumber}</strong>.</> : null}</p> : null}
+      {order.trackingNumber || order.courier ? (
+        <section className="panel mt-6 flex flex-wrap items-center justify-between gap-4" aria-label="Your delivery">
+          <p>{order.courier ? <>{order.status === "shipped" ? "Your order is with" : "Delivered by"} <strong>{order.courier}</strong>{riderPhone ? <>, {phoneText(riderPhone)}</> : null}<br /></> : null}{order.trackingNumber ? <>Tracking number: <strong>{order.trackingNumber}</strong></> : null}</p>
+          {riderPhone ? (
+            <div className="flex flex-wrap gap-3">
+              <a href={`tel:+${riderPhone}`} className="btn btn-buy"><CallIcon /> Call the rider</a>
+              {riderChat ? <a href={riderChat} target="_blank" rel="noopener" className="btn btn-line"><WhatsAppIcon /> WhatsApp</a> : null}
+            </div>
+          ) : null}
+        </section>
+      ) : null}
 
       {feedback ? <RateOrder token={token} feedback={feedback} /> : null}
 

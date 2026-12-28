@@ -223,6 +223,9 @@ export const orders = pgTable("orders", {
   total: integer("total").notNull(),
   promoCode: text("promo_code"),
   courier: text("courier"),
+  /** For the customer to call while the order is on the way. Like `phone`: 2547XXXXXXXX. */
+  riderPhone: text("rider_phone"),
+  /** Made by the shop, unless the courier gave its own. */
   trackingNumber: text("tracking_number"),
   /** Money was received that should go back to the customer. */
   refundDue: boolean("refund_due").notNull().default(false),

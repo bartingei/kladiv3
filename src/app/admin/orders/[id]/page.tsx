@@ -1,16 +1,17 @@
 import { eq } from "drizzle-orm";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { markRefunded, resendConfirmation, undoInPersonSale, updateOrder } from "@/actions/admin";
+import { markRefunded, resendConfirmation, undoInPersonSale, updateOrder, updateRider } from "@/actions/admin";
 import { ActionForm, Field } from "@/components/form";
+import { CallIcon, Stars, WhatsAppIcon } from "@/components/icons";
 import { deliveryOptions, shop } from "@/config/shop";
 import { db } from "@/db";
 import { orders } from "@/db/schema";
-import { Stars } from "@/components/icons";
 import { orderUrl, rateUrl } from "@/lib/email";
 import { formatDate, money, orderNumber, paymentNames, variantLabel } from "@/lib/format";
 import { findOrderByToken, nextStatuses, orderLabel, orderProfit, statusLabels, type OrderStatus } from "@/lib/orders";
 import { orderFeedback } from "@/lib/reviews";
+import { customerMessage, phoneText, riderMessage, riderPhoneNeeded } from "@/lib/rider";
 import { requireAdmin } from "@/lib/session";
 import { whatsappLink } from "@/lib/whatsapp";
 
@@ -30,6 +31,16 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
   const chat = inPerson ? null : whatsappLink(`Hello ${order.name}, this is ${shop.name} about your order ${number} (${statusLabels[order.status].toLowerCase()}). You can follow it here: ${orderUrl(order.token)}`, order.phone);
   const feedback = await orderFeedback(order.id);
   const ask = feedback && !feedback.given ? whatsappLink(`Hello ${order.name}, your ${shop.name} order ${number} was delivered. How did it go? You can rate it here, without an account: ${rateUrl(order.token)}`, order.phone) : null;
+  const phoneNeeded = riderPhoneNeeded(order.delivery);
+  const riderFields = (
+    <>
+      <Field id="courier" label="Rider or courier" defaultValue={order.courier ?? ""} maxLength={60} required />
+      <Field id="riderPhone" label={phoneNeeded ? "Rider's phone" : "Rider's phone (optional)"} type="tel" defaultValue={order.riderPhone ? phoneText(order.riderPhone) : ""} maxLength={30} required={phoneNeeded} hint="The customer sees this number until the order is delivered." />
+      <Field id="trackingNumber" label={order.trackingNumber ? "Tracking number" : "Courier's own tracking number (optional)"} defaultValue={order.trackingNumber ?? ""} maxLength={60} hint={order.trackingNumber ? undefined : "Leave it empty and the shop makes one."} />
+    </>
+  );
+  const toCustomer = whatsappLink(customerMessage(order), order.phone);
+  const toRider = order.riderPhone ? whatsappLink(riderMessage(order, items.reduce((sum, i) => sum + i.quantity, 0)), order.riderPhone) : null;
   return (
     <>
       <h1>Order {number}</h1>
@@ -73,12 +84,24 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
               <ActionForm action={undoInPersonSale} submit="Cancel sale and restock" buttonClass="btn btn-line w-full"><input type="hidden" name="orderId" value={order.id} /></ActionForm>
             </section>
           ) : null}
+          {order.status === "shipped" ? (
+            <section className="panel grid gap-3"><h2>Delivery</h2>
+              <p>{order.courier ? <>With <strong>{order.courier}</strong>{order.riderPhone ? <>, <a className="link" href={`tel:+${order.riderPhone}`}>{phoneText(order.riderPhone)}</a></> : null}.<br /></> : null}{order.trackingNumber ? <>Tracking number: <strong>{order.trackingNumber}</strong></> : null}</p>
+              {toRider ? <a className="btn btn-line" href={toRider} target="_blank" rel="noopener"><WhatsAppIcon /> Send the rider the customer&apos;s details</a> : null}
+              {toCustomer ? <a className="btn btn-line" href={toCustomer} target="_blank" rel="noopener"><WhatsAppIcon /> Send the customer the rider&apos;s details</a> : null}
+              {order.riderPhone ? <a className="btn btn-line" href={`tel:+${order.riderPhone}`}><CallIcon /> Call the rider</a> : null}
+              <p className="text-sm text-muted">WhatsApp opens with the message already typed. You only press send.</p>
+              <details><summary className="link cursor-pointer py-2.5">Change the rider or number</summary>
+                <ActionForm action={updateRider} submit="Save delivery details" buttonClass="btn btn-line w-full" className="mt-2 grid gap-3"><input type="hidden" name="orderId" value={order.id} />{riderFields}</ActionForm>
+              </details>
+            </section>
+          ) : null}
           {nextStatuses[order.status].length ? (
             <section className="panel grid gap-5"><h2>Next step</h2>
               {nextStatuses[order.status].map((s) => (
                 <ActionForm key={s} action={updateOrder} submit={actions[s]} buttonClass={`btn w-full ${s === "cancelled" ? "btn-line" : "btn-buy"}`} className="grid gap-3">
                   <input type="hidden" name="orderId" value={order.id} /><input type="hidden" name="status" value={s} />
-                  {s === "shipped" ? <><Field id="courier" label="Courier or rider" maxLength={60} /><Field id="trackingNumber" label="Tracking number (optional)" maxLength={60} /></> : null}
+                  {s === "shipped" ? riderFields : null}
                 </ActionForm>
               ))}
               <p className="text-sm text-muted">The customer gets an email when the order is sent or cancelled.</p>
