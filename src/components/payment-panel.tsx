@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { payAgain } from "@/actions/checkout";
 import type { PaymentMethod } from "@/lib/payments";
-import { methodLabels } from "./checkout-form";
+import { methodLabels, TestHint, testMpesaNumber } from "./checkout-form";
 import { ActionForm, Field } from "./form";
 
 /** Asks the server how the payment is going, less and less often, and reloads the page when something changes. */
@@ -30,7 +30,7 @@ export function PaymentWatcher({ token, snapshot }: { token: string; snapshot: s
   return null;
 }
 
-export function PayAgain({ token, methods, phone, waiting }: { token: string; methods: PaymentMethod[]; phone: string; waiting: boolean }) {
+export function PayAgain({ token, methods, phone, waiting, testPayments }: { token: string; methods: PaymentMethod[]; phone: string; waiting: boolean; testPayments: boolean }) {
   const [method, setMethod] = useState<PaymentMethod | undefined>(methods[0]);
   if (!method) return <p className="text-red">Payments are not available right now.</p>;
   const form = (
@@ -40,7 +40,8 @@ export function PayAgain({ token, methods, phone, waiting }: { token: string; me
         <legend className="label">Pay with</legend>
         {methods.map((m) => <label key={m} className="flex min-h-11 items-center gap-2"><input type="radio" name="method" value={m} checked={method === m} onChange={() => setMethod(m)} className="size-5 accent-gold-dark" />{methodLabels[m].label}</label>)}
       </fieldset>
-      {method === "mpesa" ? <Field id="phone" label="M-Pesa number" type="tel" inputMode="tel" required defaultValue={phone} /> : null}
+      {method === "mpesa" ? <Field id="phone" label="M-Pesa number" type="tel" inputMode="tel" required defaultValue={testPayments ? testMpesaNumber : phone} /> : null}
+      {testPayments ? <TestHint method={method} /> : null}
     </ActionForm>
   );
   return waiting ? <details><summary className="link min-h-11">Nothing happening? Try again or pay another way</summary><div className="mt-3">{form}</div></details> : form;

@@ -4,7 +4,7 @@ import Image from "next/image";
 import { startTransition, useActionState, useRef, useState, type ReactNode } from "react";
 import { applyCode, removeCode } from "@/actions/cart";
 import { checkout } from "@/actions/checkout";
-import { deliveryOptions, type DeliveryId } from "@/config/shop";
+import { countyNames, deliveryFor, joinAddress } from "@/lib/delivery";
 import { money, normalisePhone, variantLabel } from "@/lib/format";
 import type { PaymentMethod } from "@/lib/payments";
 import { Field, FormMessage } from "./form";
@@ -17,14 +17,19 @@ export const methodLabels: Record<PaymentMethod, { label: string; note: string }
   demo: { label: "Test payment", note: "No money moves. Only for trying out the shop." },
 };
 
-/** What to type while the shop uses Paystack's test mode. */
+/** What to do while the shop uses Paystack's test mode. */
 const testHints: Partial<Record<PaymentMethod, string>> = {
-  mpesa: "This is a test shop. Use the number 710 000 000 to try a payment. No prompt is sent and no money moves.",
+  mpesa: "This is a test shop, so M-Pesa only works with the number 0710 000 000. Your own number gets no prompt until the shop takes real payments. No money moves.",
   card: "This is a test shop. On the next page, use the card 4084 0840 8408 4081 with any later date and the CVV 408. Never type a real card here.",
 };
+export const testMpesaNumber = "0710000000";
+
+export function TestHint({ method }: { method: PaymentMethod }) {
+  return testHints[method] ? <p className="pressed rounded-md p-3 text-sm">{testHints[method]}</p> : null;
+}
 
 type Line = { variantId: number; name: string; price: number; image: string | null; size: string; colour: string; quantity: number };
-type Details = { firstName: string; lastName: string; email: string; phone: string; otherPhone: string; delivery: DeliveryId; address: string; notes: string };
+type Details = { firstName: string; lastName: string; email: string; phone: string; otherPhone: string; county: string; address: string; notes: string };
 const box = "option flex items-start gap-3 p-3";
 const methodIcons: Record<PaymentMethod, ReactNode> = { mpesa: <PhoneIcon />, card: <CardIcon />, demo: <CardIcon /> };
 
@@ -67,11 +72,11 @@ export function CheckoutForm({ lines, methods, defaults, subtotal, discount, pro
   const [saved, setSaved] = useState(false);
   const [phoneProblems, setPhoneProblems] = useState<{ phone?: string; otherPhone?: string }>({});
   const [method, setMethod] = useState<PaymentMethod | undefined>(methods[0]);
-  const [payPhone, setPayPhone] = useState<string | null>(null);
+  const [payPhone, setPayPhone] = useState(testPayments ? testMpesaNumber.slice(1) : null);
   const payment = useRef<HTMLElement>(null);
-  const [deliveryId, setDelivery] = useState<DeliveryId>(defaults.delivery);
-  const option = deliveryOptions.find((d) => d.id === deliveryId)!;
-  const fee = freeDelivery ? 0 : option.fee;
+  const [county, setCounty] = useState(defaults.county);
+  const option = county ? deliveryFor(county) : null;
+  const fee = freeDelivery || !option ? 0 : option.fee;
   const count = lines.reduce((sum, l) => sum + l.quantity, 0);
 
   function save(e: React.FormEvent<HTMLFormElement>) {
@@ -100,7 +105,7 @@ export function CheckoutForm({ lines, methods, defaults, subtotal, discount, pro
           {saved ? (
             <div className="mt-4 flex gap-3">
               <TruckIcon size={20} className="mt-1 shrink-0 text-gold-dark" />
-              <p className="min-w-0"><strong>{details.firstName} {details.lastName}</strong>, +{normalisePhone(details.phone)}<br /><span className="break-words">{details.address}</span><br /><span className="text-sm text-muted">{option.label}, {fee ? money(fee) : "free"}. We write to {details.email}.</span></p>
+              <p className="min-w-0"><strong>{details.firstName} {details.lastName}</strong>, +{normalisePhone(details.phone)}<br /><span className="break-words">{joinAddress(details.address, details.county)}</span><br /><span className="text-sm text-muted">{option?.label}, {fee ? money(fee) : "free"}. We write to {details.email}.</span></p>
             </div>
           ) : (
             <>
@@ -123,17 +128,15 @@ export function CheckoutForm({ lines, methods, defaults, subtotal, discount, pro
                     <PhoneField id="phone" label="Phone number" required defaultValue={details.phone} problem={phoneProblems.phone} />
                     <PhoneField id="otherPhone" label="Additional phone (optional)" defaultValue={details.otherPhone} problem={phoneProblems.otherPhone} />
                     <div className="sm:col-span-2"><Field id="email" label="Email" type="email" autoComplete="email" required maxLength={200} defaultValue={details.email} hint="We send your order confirmation here." /></div>
-                    <fieldset className="grid gap-3 sm:col-span-2 sm:grid-cols-2">
-                      <legend className="label">Where to?</legend>
-                      {deliveryOptions.map((d) => (
-                        <label key={d.id} className={box}>
-                          <input type="radio" name="delivery" value={d.id} checked={deliveryId === d.id} onChange={() => setDelivery(d.id)} className="mt-1 size-5 shrink-0 accent-gold-dark" />
-                          <span className="min-w-0 flex-1"><strong>{d.label}</strong><br /><span className="text-sm text-muted">{d.note}</span></span>
-                          <span className="whitespace-nowrap font-semibold">{freeDelivery || !d.fee ? "Free" : money(d.fee)}</span>
-                        </label>
-                      ))}
-                    </fieldset>
-                    <label className="label mb-0! sm:col-span-2">{option.id === "countrywide" ? "Town and courier office" : "Area, street and building"}<textarea name="address" required minLength={5} maxLength={500} autoComplete="street-address" defaultValue={details.address} className="field mt-1 min-h-20!" /></label>
+                    <div className="sm:col-span-2">
+                      <label className="label" htmlFor="county">County</label>
+                      <select id="county" name="county" required value={county} onChange={(e) => setCounty(e.target.value)} className="field">
+                        <option value="" disabled>Choose your county</option>
+                        {countyNames.map((name) => <option key={name}>{name}</option>)}
+                      </select>
+                      <p aria-live="polite" className="mt-2 flex items-start gap-2"><TruckIcon className="mt-1 shrink-0 text-gold-dark" />{option ? <span><strong>{option.label}, {fee ? money(fee) : "free"}.</strong> {option.note}.</span> : <span className="text-muted">Your county decides the delivery fee.</span>}</p>
+                    </div>
+                    <label className="label mb-0! sm:col-span-2">{option?.id === "countrywide" ? "Town and courier office" : "Area, street and building"}<textarea name="address" required minLength={5} maxLength={500} autoComplete="street-address" defaultValue={details.address} className="field mt-1 min-h-20!" /></label>
                     <div className="sm:col-span-2"><Field id="notes" label="Anything we should know? (optional)" maxLength={500} defaultValue={details.notes} /></div>
                     <button className="btn btn-buy sm:col-span-2">Save delivery details</button>
                   </form>
@@ -158,7 +161,7 @@ export function CheckoutForm({ lines, methods, defaults, subtotal, discount, pro
                 </fieldset>
               ) : <p className="text-red">Payments are not set up yet, so orders cannot be placed.</p>}
               {method === "mpesa" ? <PhoneField id="payPhone" label="M-Pesa number to pay with" value={payPhone ?? details.phone} onChange={setPayPhone} /> : null}
-              {testPayments && method && testHints[method] ? <p className="pressed rounded-md p-3 text-sm">{testHints[method]}</p> : null}
+              {testPayments && method ? <TestHint method={method} /> : null}
               <Voucher code={promoCode} />
             </div>
           ) : null}
@@ -179,7 +182,7 @@ export function CheckoutForm({ lines, methods, defaults, subtotal, discount, pro
         <dl className="grid grid-cols-[1fr_auto] gap-y-2 tabular-nums [&>dd]:text-right">
           <dt>{count} {count === 1 ? "item" : "items"}</dt><dd>{money(subtotal)}</dd>
           {discount ? <><dt>Discount</dt><dd>-{money(discount)}</dd></> : null}
-          <dt>Delivery</dt><dd>{fee ? money(fee) : "Free"}</dd>
+          <dt>Delivery</dt><dd>{fee ? money(fee) : option || freeDelivery ? "Free" : "Choose your county"}</dd>
           <dt className="mt-2 text-lg font-bold">Total</dt><dd className="mt-2 text-lg font-bold">{money(subtotal - discount + fee)}</dd>
         </dl>
         {saved || promoCode ? null : <p className="mt-3 flex items-center gap-2 text-sm text-muted"><VoucherIcon className="shrink-0 text-gold-dark" /> You can add a discount code when you choose how to pay.</p>}

@@ -4,10 +4,11 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { CheckoutForm } from "@/components/checkout-form";
 import { LeftIcon } from "@/components/icons";
-import { deliveryOptions, shop } from "@/config/shop";
+import { shop } from "@/config/shop";
 import { db } from "@/db";
 import { orders } from "@/db/schema";
 import { getCart } from "@/lib/cart";
+import { splitAddress } from "@/lib/delivery";
 import { availableMethods, isPaystackTest } from "@/lib/payments";
 import { getUser } from "@/lib/session";
 
@@ -28,7 +29,7 @@ export default async function CheckoutPage() {
         methods={availableMethods()} testPayments={isPaystackTest()} subtotal={cart.subtotal} discount={cart.discount} promoCode={cart.promoCode} freeDelivery={cart.promo?.type === "free_delivery"} holdMinutes={shop.holdMinutes}
         defaults={{
           firstName, lastName: rest.join(" "), email: user?.email ?? "", phone: local(last?.phone), otherPhone: local(last?.otherPhone),
-          delivery: deliveryOptions.find((d) => d.id === last?.delivery)?.id ?? deliveryOptions[0].id, address: last?.address ?? "",
+          ...splitAddress(last?.address ?? ""),
         }}
       />
       <p className="mt-6 flex flex-wrap items-center justify-between gap-3">

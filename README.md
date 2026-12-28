@@ -14,6 +14,7 @@ npm run dev
 ```
 
 Make yourself an admin: sign up on the site, then run `npm run admin:grant -- you@example.com`. The admin is at `/admin`.
+On Vercel, put the address in `ADMIN_EMAILS` and release again.
 There is no way to become an admin from the website itself.
 
 Checks: `npm test` (needs a Postgres database with "test" in its name, set in `TEST_DATABASE_URL`; the tests wipe it), `npm run typecheck`, `npm run lint`, `npm run build`.
