@@ -9,6 +9,7 @@ import { orderConfirmationEmail, orderUrl, sendEmail, simpleEmail } from "./emai
 import { UserError } from "./errors";
 import { money, orderNumber, photoFor, variantLabel } from "./format";
 import { promotionProblem, totals } from "./promotions";
+import { newTrackingNumber, riderLine, riderPhoneNeeded } from "./rider";
 
 export type Order = typeof orders.$inferSelect;
 export type OrderStatus = Order["status"];
@@ -310,9 +311,14 @@ export async function sendConfirmation(orderId: string) {
   return sent;
 }
 
-export async function changeOrderStatus(
-  orderId: string, to: OrderStatus, adminId: string, tracking: { courier?: string; trackingNumber?: string } = {},
-) {
+export type Rider = { courier: string; riderPhone: string | null; trackingNumber: string };
+
+function checkRider(order: Order, rider: Rider) {
+  if (!rider.courier) throw new UserError("Type the name of the rider or courier.");
+  if (!rider.riderPhone && riderPhoneNeeded(order.delivery)) throw new UserError("Type the rider's phone number, so the customer can call them.");
+}
+
+export async function changeOrderStatus(orderId: string, to: OrderStatus, adminId: string, rider: Rider = { courier: "", riderPhone: null, trackingNumber: "" }) {
   const order = await db.transaction(async (tx) => {
     const [current] = await tx.select().from(orders).where(eq(orders.id, orderId)).for("update");
     if (!current) throw new UserError("That order does not exist.");
@@ -320,24 +326,41 @@ export async function changeOrderStatus(
       throw new UserError(`An order that is "${statusLabels[current.status]}" cannot move to "${statusLabels[to]}".`);
     if (to === "cancelled") {
       await cancelLocked(tx, current, "Cancelled by the shop", adminId);
-    } else {
-      await tx.update(orders).set({
-        status: to,
-        ...(to === "shipped" ? { courier: tracking.courier || null, trackingNumber: tracking.trackingNumber || null } : {}),
-      }).where(eq(orders.id, orderId));
-      const note = to === "shipped" && tracking.courier
-        ? `Sent with ${tracking.courier}${tracking.trackingNumber ? `, tracking number ${tracking.trackingNumber}` : ""}` : "";
-      await tx.insert(orderEvents).values({ orderId, status: to, note });
+      return current;
     }
-    return current;
+    if (to === "shipped") checkRider(current, rider);
+    const [updated] = await tx.update(orders).set({
+      status: to,
+      ...(to === "shipped" ? { courier: rider.courier, riderPhone: rider.riderPhone, trackingNumber: rider.trackingNumber || newTrackingNumber() } : {}),
+    }).where(eq(orders.id, orderId)).returning();
+    const note = to === "shipped" ? `Sent with ${updated.courier}, tracking number ${updated.trackingNumber}` : "";
+    await tx.insert(orderEvents).values({ orderId, status: to, note });
+    return updated;
   });
-  if (to === "shipped" || to === "cancelled") {
-    const number = orderNumber(order.number);
-    const [subject, line] = to === "shipped"
-      ? [`Order ${number} is on the way`, `Hi ${order.name}, your order has left the shop.${tracking.courier ? ` It is with ${tracking.courier}${tracking.trackingNumber ? ` (${tracking.trackingNumber})` : ""}.` : ""}`]
-      : [`Order ${number} was cancelled`, `Hi ${order.name}, your order was cancelled.${order.paidAt ? " We will refund your payment." : ""}`];
-    await sendEmail(simpleEmail(order.email, subject, line, { label: "See your order", href: orderUrl(order.token) }));
-  }
+  const number = orderNumber(order.number);
+  if (to === "shipped") await emailRider(order, `Order ${number} is on the way`, "your order has left the shop.");
+  if (to === "cancelled")
+    await sendEmail(simpleEmail(order.email, `Order ${number} was cancelled`, `Hi ${order.name}, your order was cancelled.${order.paidAt ? " We will refund your payment." : ""}`, { label: "See your order", href: orderUrl(order.token) }));
+}
+
+const emailRider = (order: Order, subject: string, news: string) =>
+  sendEmail(simpleEmail(order.email, subject, `Hi ${order.name}, ${news} ${riderLine(order)}`, { label: "See your order", href: orderUrl(order.token) }));
+
+/** Corrects or replaces the rider of an order that is on its way. The tracking number stays unless a new one is typed. Returns null when nothing changed. */
+export async function changeRider(orderId: string, rider: Rider) {
+  const order = await db.transaction(async (tx) => {
+    const [current] = await tx.select().from(orders).where(eq(orders.id, orderId)).for("update");
+    if (current?.status !== "shipped") throw new UserError("The rider can only be changed while the order is on the way.");
+    checkRider(current, rider);
+    const next = { ...rider, trackingNumber: rider.trackingNumber || current.trackingNumber || newTrackingNumber() };
+    if (next.courier === current.courier && next.riderPhone === current.riderPhone && next.trackingNumber === current.trackingNumber) return null;
+    const [updated] = await tx.update(orders).set(next).where(eq(orders.id, orderId)).returning();
+    // The customer sees this note, so it leaves the phone number out: that only shows while the order is on the way.
+    await tx.insert(orderEvents).values({ orderId, status: "shipped", note: `Delivery details changed: with ${updated.courier}, tracking number ${updated.trackingNumber}` });
+    return updated;
+  });
+  if (!order) return null;
+  return { emailed: await emailRider(order, `Order ${orderNumber(order.number)}: new delivery details`, "the delivery details of your order have changed.") };
 }
 
 export async function findOrderByToken(token: string) {

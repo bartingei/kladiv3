@@ -14,7 +14,7 @@ import { recalculateRating } from "@/lib/catalogue";
 import { attempt, UserError, type FormState } from "@/lib/errors";
 import { normalisePhone, slugify } from "@/lib/format";
 import {
-  cancelInPersonSale, changeOrderStatus, inPersonMethods, markOrderRefunded, recordInPersonSale, sendConfirmation, statusLabels, type InPersonMethod, type OrderStatus,
+  cancelInPersonSale, changeOrderStatus, changeRider, inPersonMethods, markOrderRefunded, recordInPersonSale, sendConfirmation, statusLabels, type InPersonMethod, type OrderStatus,
 } from "@/lib/orders";
 import { normaliseCode } from "@/lib/promotions";
 import { audit, requireAdmin } from "@/lib/session";
@@ -192,17 +192,33 @@ export async function addCategory(_: FormState, form: FormData): Promise<FormSta
 
 /* ---------- Orders ---------- */
 
+const riderInput = z.object({
+  courier: z.string().trim().max(60).default(""),
+  riderPhone: z.string().trim().max(30).default("").transform((v) => (v ? normalisePhone(v) ?? "" : null))
+    .refine((v) => v !== "", "The rider's phone must be a Kenyan mobile number, like 0712 345 678."),
+  trackingNumber: z.string().trim().max(60).default(""),
+});
+
 export async function updateOrder(_: FormState, form: FormData): Promise<FormState> {
   const admin = await requireAdmin();
   return attempt(async () => {
-    const input = read(z.object({
-      orderId: z.uuid(), status: z.enum(keys<OrderStatus>(statusLabels)),
-      courier: z.string().trim().max(60).optional(), trackingNumber: z.string().trim().max(60).optional(),
-    }), form);
-    await changeOrderStatus(input.orderId, input.status, admin.id, input);
-    await audit(admin.id, `Order set to ${statusLabels[input.status]}`, input.orderId);
+    const { orderId, status, ...rider } = read(riderInput.extend({ orderId: z.uuid(), status: z.enum(keys<OrderStatus>(statusLabels)) }), form);
+    await changeOrderStatus(orderId, status, admin.id, rider);
+    await audit(admin.id, `Order set to ${statusLabels[status]}`, orderId);
     revalidatePath("/admin", "layout");
-    return { ok: true, message: `Order is now "${statusLabels[input.status]}".` };
+    return { ok: true, message: `Order is now "${statusLabels[status]}".` };
+  });
+}
+
+export async function updateRider(_: FormState, form: FormData): Promise<FormState> {
+  const admin = await requireAdmin();
+  return attempt(async () => {
+    const { orderId, ...rider } = read(riderInput.extend({ orderId: z.uuid() }), form);
+    const changed = await changeRider(orderId, rider);
+    if (!changed) return { ok: true, message: "Nothing was changed." };
+    await audit(admin.id, "Changed the rider", orderId);
+    revalidatePath("/admin", "layout");
+    return { ok: true, message: `Saved. ${changed.emailed ? "The customer got an email." : "The email to the customer was not sent."} Use the buttons above to send the new details on WhatsApp.` };
   });
 }
 
