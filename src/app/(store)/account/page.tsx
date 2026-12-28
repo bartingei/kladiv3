@@ -16,14 +16,14 @@ export default async function AccountPage() {
   return (
     <div className="wrap max-w-4xl py-11">
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <div><h1 className="text-[2rem] uppercase text-gold">Hello, {user.name.split(" ")[0]}</h1><p className="mt-2 text-muted">{user.email}</p></div>
+        <div><h1 className="text-[2rem] uppercase text-gold-dark">Hello, {user.name.split(" ")[0]}</h1><p className="mt-2 text-muted">{user.email}</p></div>
         <div className="flex gap-3"><Link className="btn btn-line" href="/wishlist">Wish list</Link><form action={signOut}><button className="btn btn-line">Sign out</button></form></div>
       </div>
       <h2 className="mt-10">Your orders</h2>
       {mine.length ? (
         <ul className="panel mt-4">
           {mine.map((o) => (
-            <li key={o.id} className="relative grid grid-cols-[1fr_auto] items-center gap-x-4 border-b border-line py-4 px-3 hover:bg-ground">
+            <li key={o.id} className="relative grid grid-cols-[1fr_auto] items-center gap-x-4 border-b border-line py-4 px-3 hover:shadow-pressed rounded-md">
               <Link className="font-bold after:absolute after:inset-0" href={`/orders/${o.token}`}>{orderNumber(o.number)}</Link>
               <span className="font-medium tabular-nums">{money(o.total)}</span>
               <span className="text-sm text-muted">{formatDate(o.createdAt)}</span><span className="text-sm">{statusLabels[o.status]}</span>

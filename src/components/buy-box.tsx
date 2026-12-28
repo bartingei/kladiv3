@@ -14,9 +14,9 @@ function Choice({ legend, values, value, onPick, available }: { legend: string; 
   return (
     <fieldset>
       <legend className="mb-2 font-bold">{legend}{value ? `: ${value}` : ""}</legend>
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-3">
         {values.map((v) => (
-          <label key={v} className={`inline-flex min-h-12 min-w-12 items-center justify-center rounded-md border px-3 has-checked:border-gold-dark has-checked:bg-gold-dark has-checked:text-white has-checked:z-10 has-focus-visible:z-20 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 relative ${available(v) ? "border-line" : "border-line text-muted line-through"}`}>
+          <label key={v} className={`option inline-flex min-h-12 min-w-12 items-center justify-center px-3 ${available(v) ? "" : "text-muted line-through"}`}>
             <input type="radio" name={legend} value={v} checked={value === v} onChange={() => onPick(v)} className="sr-only" />
             {legend === "Colour" ? <Swatch colour={v} /> : null}{v}{available(v) ? null : <span className="sr-only"> (sold out)</span>}
           </label>
@@ -44,7 +44,7 @@ export function BuyBox({ variants, name, price }: { variants: Variant[]; name: s
   const [size, setSize] = useState<string | null>(only?.size ?? (sizes.length === 1 ? sizes[0] : null));
   const [colour, setColour] = useState<string | null>(only ? only.colour || null : colours.length === 1 ? colours[0] : null);
   const chosen = variants.find((v) => v.size === size && (colours.length ? v.colour === colour : true));
-  if (!buyable.length) return <p className="rounded-md bg-ground p-4 text-center font-bold uppercase">Sold out</p>;
+  if (!buyable.length) return <p className="pressed rounded-md p-4 text-center font-bold uppercase">Sold out</p>;
   const missing = !size ? "Choose a size" : colours.length && !colour ? "Choose a colour" : null;
   return (
     <form ref={form} id="buy" action={dispatch} className="grid gap-5" onSubmit={(e) => { e.preventDefault(); const data = new FormData(e.currentTarget); startTransition(() => dispatch(data)); }}>

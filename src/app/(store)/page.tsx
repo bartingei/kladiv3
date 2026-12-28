@@ -64,7 +64,7 @@ export default async function HomePage() {
         </section>
       ) : null}
 
-      <section aria-label="About us" className="mx-5 mt-14 grid content-center gap-5 rounded-tl-[6rem] rounded-br-[6rem] bg-green-soft px-10 py-14 md:mx-8 md:min-h-[21.875rem] md:rounded-tl-[21.875rem] md:rounded-br-[21.875rem] md:px-24">
+      <section aria-label="About us" className="mx-5 mt-14 grid content-center gap-5 rounded-tl-[6rem] rounded-br-[6rem] bg-ground shadow-raised px-10 py-14 md:mx-8 md:min-h-[21.875rem] md:rounded-tl-[21.875rem] md:rounded-br-[21.875rem] md:px-24">
         <div><h2 className="text-[1.17rem] text-red">Our Mission</h2><p>To empower self-expression through bold, sustainable fashion that speaks without words.</p></div>
         <div><h2 className="text-[1.17rem] text-red">Our Vision</h2><p>To become a leading force in urban fashion, known for creativity, sustainability, and authenticity worldwide.</p></div>
       </section>
@@ -72,7 +72,7 @@ export default async function HomePage() {
       <section className="py-14" aria-labelledby="gallery">
         <h2 id="gallery" className="text-center text-[2rem]">Gallery</h2>
         <ul className="wrap mt-8 grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
-          {gallery.map((n) => <li key={n} className="overflow-hidden rounded-[10px] bg-white p-1.5 shadow-[10px_10px_25px_rgba(0,0,0,.4)] transition-transform duration-300 hover:scale-105 sm:p-2.5"><Image src={`/images/gallery/${n}.webp`} alt="" width={640} height={640} sizes="(min-width: 1024px) 280px, 45vw" className="aspect-square w-full object-cover" /></li>)}
+          {gallery.map((n) => <li key={n} className="overflow-hidden rounded-lg bg-ground p-1.5 shadow-raised transition-transform duration-300 hover:scale-105 sm:p-2.5"><Image src={`/images/gallery/${n}.webp`} alt="" width={640} height={640} sizes="(min-width: 1024px) 280px, 45vw" className="aspect-square w-full rounded-md object-cover" /></li>)}
         </ul>
       </section>
     </>
@@ -82,7 +82,7 @@ export default async function HomePage() {
 function ViewMore({ href }: { href: string }) {
   return (
     <li className="card relative">
-      <div className="p-3"><div className="relative aspect-square"><Image src="/images/share.jpg" alt="" fill sizes="(min-width: 768px) 280px, 90vw" className="object-contain" /></div></div>
+      <div className="p-3"><div className="well"><Image src="/images/share.jpg" alt="" fill sizes="(min-width: 768px) 280px, 90vw" className="object-contain" /></div></div>
       <div className="flex flex-1 flex-col gap-2.5 px-4 pb-[1.125rem] pt-3.5">
         <h3 className="text-[0.9375rem]">View More</h3>
         <Link href={href} className="btn btn-buy btn-small mt-auto after:absolute after:inset-0">Shop</Link>

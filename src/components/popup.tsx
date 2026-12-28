@@ -31,7 +31,7 @@ export function Popup({ banner }: { banner: Banner }) {
       className="m-auto w-[min(28rem,calc(100vw-2rem))] glass rounded-lg p-0 text-ink backdrop:bg-ink/60">
       <div className="p-6">
         <div className="flex items-start justify-between gap-4">
-          <h2 id="popup-title" className="text-gold">{banner.title}</h2>
+          <h2 id="popup-title" className="text-gold-dark">{banner.title}</h2>
           <button type="button" onClick={close} aria-label="Close" className="-mr-3 -mt-3 grid size-11 shrink-0 place-items-center"><CloseIcon size={18} /></button>
         </div>
         {banner.body ? <p className="mt-2 text-muted">{banner.body}</p> : null}

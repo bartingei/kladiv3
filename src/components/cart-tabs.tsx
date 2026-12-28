@@ -14,7 +14,7 @@ export async function CartTabs({ current }: { current: "cart" | "wishlist" }) {
     <nav aria-label="Cart and wish list" className="mb-8 flex flex-wrap justify-center gap-2">
       {tabs.map((t) => (
         <Link key={t.id} href={t.href} aria-current={t.id === current ? "page" : undefined} className="chip">
-          {t.icon} {t.label}{t.count ? <span className="grid h-5 min-w-5 place-items-center rounded-full bg-white px-1 text-xs text-ink">{t.count}</span> : null}
+          {t.icon} {t.label}{t.count ? <span className="grid h-5 min-w-5 place-items-center rounded-full bg-gold px-1 text-xs text-ink">{t.count}</span> : null}
         </Link>
       ))}
     </nav>

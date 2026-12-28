@@ -55,7 +55,7 @@ const footerLinks = (links: [string, string][]) => (
 export function Footer({ signedIn }: { signedIn: boolean }) {
   const chat = whatsappLink(`Hello ${shop.name}, I have a question.`);
   return (
-    <footer className="bg-dark py-12 text-center text-white">
+    <footer className="on-dark bg-dark py-12 text-center text-white">
       <div className="wrap grid gap-8 md:grid-cols-4">
         <FooterColumn title={shop.name}><p className="text-[#d1d5db]" lang="sw">{shop.tagline}</p></FooterColumn>
         <FooterColumn title="Quick Links">{footerLinks([["Home", "/"], ["Shop", "/shop"], ["Sale", "/shop?sale=1"], ["Wish list", "/wishlist"], signedIn ? ["Your account", "/account"] : ["Login", "/login"]])}</FooterColumn>

@@ -16,7 +16,7 @@ export const methodLabels: Record<PaymentMethod, { label: string; note: string }
 };
 
 type Line = { variantId: number; name: string; price: number; images: string[]; size: string; colour: string; quantity: number };
-const box = "flex items-start gap-3 rounded-md border border-line p-3 has-checked:border-gold has-checked:bg-gold/10";
+const box = "option flex items-start gap-3 p-3";
 
 function StepName({ n, icon, children }: { n: number; icon: ReactNode; children: ReactNode }) {
   return <span className="flex items-center justify-center gap-3"><span className="grid size-8 place-items-center rounded-full bg-gold text-base text-ink">{n}</span>{children}<span className="text-xl">{icon}</span></span>;
@@ -36,13 +36,13 @@ export function CheckoutForm({ lines, methods, defaults, subtotal, discount, fre
       onSubmit={(e) => { e.preventDefault(); const data = new FormData(e.currentTarget); startTransition(() => dispatch(data)); }}>
       <div className="grid gap-8">
         <fieldset className="panel grid gap-4">
-          <legend className="float-left mb-1 w-full text-center text-2xl font-bold text-gold"><StepName n={1} icon={<UserIcon />}>Your details</StepName></legend>
+          <legend className="float-left mb-1 w-full text-center text-2xl font-bold text-gold-dark"><StepName n={1} icon={<UserIcon />}>Your details</StepName></legend>
           <Field id="name" label="Full name" autoComplete="name" required defaultValue={defaults.name} />
           <Field id="phone" label="Phone number" type="tel" autoComplete="tel" inputMode="tel" required placeholder="0712 345 678" hint="For delivery, and for the M-Pesa prompt if you pay that way." />
           <Field id="email" label="Email" type="email" autoComplete="email" required defaultValue={defaults.email} hint="We send your order confirmation here." />
         </fieldset>
         <fieldset className="panel grid gap-3">
-          <legend className="float-left mb-1 w-full text-center text-2xl font-bold text-gold"><StepName n={2} icon={<TruckIcon />}>Delivery</StepName></legend>
+          <legend className="float-left mb-1 w-full text-center text-2xl font-bold text-gold-dark"><StepName n={2} icon={<TruckIcon />}>Delivery</StepName></legend>
           {deliveryOptions.map((d) => (
             <label key={d.id} className={box}>
               <input type="radio" name="delivery" value={d.id} checked={deliveryId === d.id} onChange={() => setDelivery(d.id)} className="mt-1 size-5 accent-gold-dark" />
@@ -54,7 +54,7 @@ export function CheckoutForm({ lines, methods, defaults, subtotal, discount, fre
           <label className="label">Anything we should know? (optional)<input name="notes" maxLength={500} className="field mt-1" /></label>
         </fieldset>
         <fieldset className="panel grid gap-3">
-          <legend className="float-left mb-1 w-full text-center text-2xl font-bold text-gold"><StepName n={3} icon={<CardIcon />}>Payment</StepName></legend>
+          <legend className="float-left mb-1 w-full text-center text-2xl font-bold text-gold-dark"><StepName n={3} icon={<CardIcon />}>Payment</StepName></legend>
           {methods.length ? methods.map((m, i) => (
             <label key={m} className={box}>
               <input type="radio" name="method" value={m} defaultChecked={i === 0} className="mt-1 size-5 accent-gold-dark" />
@@ -68,7 +68,7 @@ export function CheckoutForm({ lines, methods, defaults, subtotal, discount, fre
         <ul className="mb-4 grid gap-3 border-b border-line pb-4">
           {lines.map((l) => (
             <li key={l.variantId} className="grid grid-cols-[3.5rem_1fr_auto] items-center gap-3">
-              <span className="relative block aspect-square">{l.images[0] ? <Image src={l.images[0]} alt="" fill sizes="56px" className="object-contain" /> : null}</span>
+              <span className="well block rounded-sm">{l.images[0] ? <Image src={l.images[0]} alt="" fill sizes="56px" className="object-contain p-1!" /> : null}</span>
               <span><strong className="block leading-tight">{l.name}</strong><span className="text-sm text-muted">{variantLabel(l)}{l.quantity > 1 ? ` × ${l.quantity}` : ""}</span></span>
               <span className="tabular-nums">{money(l.price * l.quantity)}</span>
             </li>

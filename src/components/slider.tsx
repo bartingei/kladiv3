@@ -21,7 +21,7 @@ export function Slider({ label, heading, children }: { label: string; heading: R
     const list = box.current?.querySelector("ul");
     list?.scrollBy({ left: direction * list.clientWidth * 0.8, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   };
-  const button = "glass grid size-11 place-items-center rounded-full text-ink transition-opacity hover:text-gold-dark disabled:opacity-40";
+  const button = "knob rounded-full";
   return (
     <div>
       <div className="mx-auto flex max-w-[87.5rem] items-center justify-between gap-4 px-5">

@@ -63,7 +63,7 @@ export default async function ProductPage({ params }: Props) {
       }} />
       <RememberView id={product.id} />
       <nav aria-label="Breadcrumb" className="wrap flex min-h-11 items-center gap-1.5 pt-4"><Link className="link" href="/">Home</Link> / <Link className="link" href="/shop">Shop</Link> / <Link className="link" href={`/shop/${product.category.slug}`}>{product.category.name}</Link></nav>
-      <div className="wrap pt-2"><div className="grid gap-8 rounded-lg bg-white p-5 shadow-card md:p-8 lg:grid-cols-2 lg:gap-12">
+      <div className="wrap pt-2"><div className="grid gap-8 panel md:p-8 lg:grid-cols-2 lg:gap-12">
         <Gallery images={product.images} name={product.name} />
         <div className="grid content-start gap-5">
           <div>

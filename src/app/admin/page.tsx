@@ -50,7 +50,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
     <>
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1>Dashboard</h1>
-        <nav aria-label="Period" className="flex flex-wrap overflow-hidden rounded-md bg-white shadow-card">{Object.entries(ranges).map(([k, v]) => <Link key={k} href={`/admin?days=${k}`} aria-current={k === range ? "true" : undefined} className="grid min-h-11 place-items-center px-3 font-semibold aria-[current=true]:bg-gold-dark aria-[current=true]:text-white">{v}</Link>)}</nav>
+        <nav aria-label="Period" className="flex flex-wrap raised gap-1 rounded-md p-1">{Object.entries(ranges).map(([k, v]) => <Link key={k} href={`/admin?days=${k}`} aria-current={k === range ? "true" : undefined} className="grid min-h-11 place-items-center rounded-md px-3 font-semibold aria-[current=true]:text-gold-dark aria-[current=true]:shadow-pressed">{v}</Link>)}</nav>
       </div>
       <ul className="mt-5 flex flex-wrap gap-2">
         {jobs.some(([n]) => n) ? jobs.filter(([n]) => n).map(([n, what, href]) => <li key={what}><Link href={href} className="btn btn-small btn-line">{n} {what}</Link></li>) : <li className="text-muted">Nothing is waiting for you.</li>}

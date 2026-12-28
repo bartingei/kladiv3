@@ -24,7 +24,7 @@ export function Filters({ action, groups, min, max, sale, stock, availability, q
   action: string; groups: FilterGroup[]; min: number | null; max: number | null; sale: boolean; stock: "in" | "out" | null; availability: { in: number; out: number }; q: string; sort: string; count: number;
 }) {
   const [open, setOpen] = useState(false);
-  const badge = count ? <span className="grid h-5 min-w-5 place-items-center rounded-full bg-white px-1 text-xs text-ink">{count}</span> : null;
+  const badge = count ? <span className="grid h-5 min-w-5 place-items-center rounded-full bg-gold px-1 text-xs text-ink">{count}</span> : null;
   return (
     <div className="px-5 lg:sticky lg:top-20 lg:px-0">
       <button type="button" className="chip w-full justify-center lg:hidden" aria-expanded={open} aria-controls="filters" onClick={() => setOpen(!open)}>
@@ -42,9 +42,9 @@ export function Filters({ action, groups, min, max, sale, stock, availability, q
         </Section>
         {groups.filter((g) => g.options.length > 1).map((g, i) => (
           <Section key={g.name} title={g.title} open={i < 2 || g.selected.length > 0}>
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-2.5 p-1">
               {g.options.map((o) => (
-                <label key={o.value} className="inline-flex min-h-11 items-center rounded-md border border-line px-3 has-checked:border-gold-dark has-checked:bg-gold-dark has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-offset-2">
+                <label key={o.value} className="option inline-flex min-h-11 items-center px-3">
                   <input type="checkbox" name={g.name} value={o.value} defaultChecked={g.selected.includes(o.value)} className="sr-only" />{g.name === "colour" ? <Swatch colour={o.value} /> : null}{o.label}
                 </label>
               ))}
@@ -69,7 +69,7 @@ export function SortSelect({ sorts, value, path }: { sorts: Option[]; value: str
   return (
     <label className="flex items-center gap-2">
       <span className="font-bold max-sm:sr-only">Sort</span>
-      <select className="min-h-11 max-w-40 rounded-md bg-[#666] px-2 font-bold text-white transition-colors hover:bg-dark [&>option]:bg-white [&>option]:text-ink" value={value} onChange={(e) => {
+      <select className="min-h-11 max-w-40 raised rounded-md px-3 font-bold" value={value} onChange={(e) => {
         const next = new URLSearchParams(params);
         next.set("sort", e.target.value);
         next.delete("page");

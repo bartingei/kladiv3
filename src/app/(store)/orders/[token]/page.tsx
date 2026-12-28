@@ -57,7 +57,7 @@ export default async function OrderPage({ params }: { params: Promise<{ token: s
       {reached >= 0 ? (
         <ol className="panel grid grid-cols-4 gap-2 text-center" aria-label="Progress">
           {steps.map((s, i) => (
-            <li key={s} aria-current={i === reached ? "step" : undefined} className={`rounded-md px-1 py-2.5 text-sm font-bold sm:text-base ${i <= reached ? "bg-green text-white" : "bg-ground text-muted"}`}>
+            <li key={s} aria-current={i === reached ? "step" : undefined} className={`rounded-md px-1 py-2.5 text-sm font-bold sm:text-base ${i <= reached ? "bg-green text-white shadow-soft" : "pressed text-muted"}`}>
               <span className="mb-1 grid place-items-center text-xl">{stepIcons[s]}</span>{statusLabels[s]}<span className="sr-only">{i <= reached ? " (done)" : " (not yet)"}</span>
             </li>
           ))}

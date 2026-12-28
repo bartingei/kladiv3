@@ -28,7 +28,7 @@ export async function ProductGrid({ products, priority = 0, row = false, childre
       {products.map((p, i) => (
         <li key={p.id} className={`card relative ${row ? "w-60 shrink-0 snap-start" : ""}`}>
           <div className="p-3">
-            <div className="relative aspect-square">
+            <div className="well">
               {p.images[0] ? <Image src={p.images[0]} alt="" fill sizes="(min-width: 768px) 280px, 90vw" loading={i < priority ? "eager" : "lazy"} className={`object-contain ${p.stock ? "" : "opacity-40 grayscale"}`} /> : null}
             </div>
           </div>

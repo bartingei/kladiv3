@@ -10,10 +10,10 @@ const subjects = ["My order", "Delivery", "Returns and exchanges", "Payment", "A
 export default function ContactPage() {
   const chat = whatsappLink(`Hello ${shop.name}, I have a question.`);
   return (
-    <div className="bg-ground"><div className="wrap max-w-xl py-16">
+    <div><div className="wrap max-w-xl py-16">
       <h1 className="text-center text-2xl">We will be glad to hear from you</h1>
       {chat ? <p className="mt-3 text-center">The quickest way is <a className="link" href={chat} target="_blank" rel="noopener">WhatsApp</a>. Or send a message here and we will reply by email.</p> : null}
-      <ActionForm action={sendMessage} submit="Send" className="mt-8 grid gap-5 rounded-lg bg-white p-8 shadow-[0_8px_20px_rgba(0,0,0,.2)]" buttonClass="btn btn-send justify-self-start" resetOnSuccess>
+      <ActionForm action={sendMessage} submit="Send" className="mt-8 panel grid gap-5 p-8" buttonClass="btn btn-send justify-self-start" resetOnSuccess>
         <Field id="name" label="Name" autoComplete="name" required maxLength={100} />
         <Field id="email" label="Email" type="email" autoComplete="email" required />
         <label className="label">Subject<select name="subject" required defaultValue="" className="field mt-1"><option value="" disabled>Choose</option>{subjects.map((s) => <option key={s}>{s}</option>)}</select></label>
