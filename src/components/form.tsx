@@ -40,8 +40,8 @@ export function ActionForm({ action, children, submit, pendingLabel, className, 
 export function FormMessage({ state }: { state: FormState }) {
   return (
     <div aria-live="polite" className="empty:hidden">
-      {state.error ? <p className="mt-2 bg-red-soft px-3 py-2 text-red">{state.error}</p> : null}
-      {!state.error && state.message ? <p className="mt-2 bg-green-soft px-3 py-2 text-green-dark">{state.message}</p> : null}
+      {state.error ? <p className="mt-2 rounded-sm bg-red-soft px-3 py-2 text-red">{state.error}</p> : null}
+      {!state.error && state.message ? <p className="mt-2 rounded-sm bg-green-soft px-3 py-2 text-green-dark">{state.message}</p> : null}
     </div>
   );
 }

@@ -15,7 +15,7 @@ export default async function SignupPage({ searchParams }: { searchParams: Promi
   return (
     <AuthPage title="Make an account" next={next} google>
       <p className="mb-4">Save pieces to a wish list, see your orders and review what you bought.</p>
-      <ActionForm action={signUp} submit="Make my account" className="grid gap-4">
+      <ActionForm action={signUp} submit="Make my account" buttonClass="btn btn-line" className="grid gap-4">
         <input type="hidden" name="next" value={next} />
         <Field id="name" label="Name" autoComplete="name" required />
         <Field id="email" label="Email" type="email" autoComplete="email" required />

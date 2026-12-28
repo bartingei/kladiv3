@@ -1,73 +1,107 @@
 @import "tailwindcss";
-@import "@fontsource-variable/archivo/wdth.css";
 
-/* The reasons behind these values are in CLAUDE.md and docs/design. */
+/* The look of the original Kladi site (../src): same colours, type, cards, buttons and shadows. See CLAUDE.md. */
 @theme {
-  --font-sans: "Archivo Variable", Arial, sans-serif;
+  --font-sans: Arial, Helvetica, sans-serif;
+  --font-hero: "Franklin Gothic Medium", "Arial Narrow", Arial, sans-serif;
   --color-*: initial;
   --color-white: #ffffff;
-  --color-ground: #ffffff;
-  --color-tile: #f4f4f2;
-  --color-line: #dcddd7;
-  --color-ink: #0f0f0c;
-  --color-muted: #5f6258;
-  --color-gold: #e9b22c;
-  --color-green: #14613a;
-  --color-green-dark: #0d4729;
-  --color-green-soft: #e3eee6;
-  --color-red: #b3301a;
-  --color-red-soft: #f9e6e1;
+  --color-ground: #f5f5f5;
+  --color-line: #dddddd;
+  --color-ink: #111111;
+  --color-muted: #555555;
+  --color-dark: #333333;
+  --color-gold: rgb(223, 165, 19);
+  --color-gold-dark: rgb(168, 126, 19);
+  --color-price: rgb(190, 140, 15);
+  --color-green: rgb(32, 165, 89);
+  --color-green-dark: rgb(24, 124, 66);
+  --color-green-soft: rgb(227, 238, 228);
+  --color-indigo: #4f46e5;
+  --color-indigo-dark: #4338ca;
+  --color-red: #c62828;
+  --color-red-soft: #fdeaea;
   --radius-*: initial;
-  --text-sm: .875rem;
-  --text-sm--line-height: 1.25rem;
+  --radius-sm: 5px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-full: 999px;
+  --shadow-*: initial;
+  --shadow-card: 0 2px 10px rgba(0, 0, 0, .1);
+  --shadow-lift: 0 12px 24px rgba(0, 0, 0, .18);
+  --shadow-panel: 5px 5px 15px rgba(0, 0, 0, .2);
 }
 
 @layer base {
-  html { color-scheme: light; -webkit-text-size-adjust: 100%; scroll-padding-top: 4rem; }
-  body { background: var(--color-ground); color: var(--color-ink); font-family: var(--font-sans); font-size: .9375rem; line-height: 1.375rem; letter-spacing: .01em; }
-  h1, h2, h3, legend { font-size: inherit; font-weight: 500; text-transform: uppercase; letter-spacing: .02em; text-wrap: balance; }
-  strong { font-weight: 600; }
+  html { color-scheme: light; -webkit-text-size-adjust: 100%; scroll-padding-top: 5rem; }
+  body { background: #fff; color: var(--color-ink); font-family: var(--font-sans); font-size: 1rem; line-height: 1.4; }
+  h1, h2, h3 { font-weight: 700; line-height: 1.2; text-wrap: balance; }
+  h1 { font-size: 2rem; }
+  h2 { font-size: 1.5rem; }
+  h3 { font-size: 1.17rem; }
   button, summary, select, [type="radio"], [type="checkbox"], label:has([type="radio"], [type="checkbox"]) { cursor: pointer; }
   button:disabled { cursor: not-allowed; }
-  :focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; box-shadow: 0 0 0 2px #fff; }
-  ::selection { background: var(--color-green); color: #fff; }
-  @media (min-width: 48rem) { body { font-size: .875rem; line-height: 1.25rem; } }
+  :focus-visible { outline: 3px solid var(--color-indigo); outline-offset: 2px; box-shadow: 0 0 0 2px #fff; }
+  ::selection { background: var(--color-gold); color: #000; }
 }
 
-@utility wrap { width: 100%; margin-inline: auto; padding-inline: .75rem; @media (min-width: 48rem) { padding-inline: 1rem; } }
+@utility wrap { width: 100%; max-width: 75rem; margin-inline: auto; padding-inline: 1.25rem; }
+/* The see-through black of the navigation bar and footer. */
+@utility glass-dark { background: rgba(0, 0, 0, .8); backdrop-filter: blur(5px); }
 
 @layer components {
-  /* The one larger size: a total, an order's status, a sales figure. */
-  .lead { font-size: 1.25rem; line-height: 1.625rem; letter-spacing: 0; font-variant-numeric: tabular-nums; }
-  .caps { text-transform: uppercase; letter-spacing: .02em; }
+  /* Photos behind a dark fade, with the gold name on top. They start under the 3.5rem navigation bar. */
+  .hero { display: flex; flex-direction: column; align-items: center; justify-content: center; margin-top: -3.5rem; padding: 6rem 1.25rem 3rem; color: #fff; background: linear-gradient(rgba(0, 0, 0, .8), rgba(0, 0, 0, .4)), var(--photo-phone) center / cover no-repeat; }
+  .hero h1 { padding: 1.25rem; color: var(--color-gold); font-family: var(--font-hero); font-size: 3rem; text-align: center; text-transform: uppercase; text-shadow: 2px 2px 10px rgba(0, 0, 0, .5); }
+  .hero-store { --photo: url("/images/store.webp"); --photo-phone: url("/images/store-phone.webp"); }
+  .hero-shop { --photo: url("/images/shop.webp"); --photo-phone: url("/images/shop-phone.webp"); }
+  .hero-cart { --photo: url("/images/cart.webp"); --photo-phone: url("/images/cart-phone.webp"); background-image: linear-gradient(rgba(0, 0, 0, .7), rgba(0, 0, 0, .7)), var(--photo-phone); }
+  @media (min-width: 48rem) {
+    .hero { background-image: linear-gradient(rgba(0, 0, 0, .8), rgba(0, 0, 0, .4)), var(--photo); background-attachment: fixed; }
+    .hero-cart { background-image: linear-gradient(rgba(0, 0, 0, .7), rgba(0, 0, 0, .7)), var(--photo); }
+  }
 
-  /* The shop name across the photos on the home page. The size follows the length of the name. */
-  .wordmark { font-size: calc(124vw / var(--letters)); font-stretch: 125%; font-weight: 800; line-height: .74; letter-spacing: -.02em; text-transform: uppercase; white-space: nowrap; color: var(--color-gold); }
+  .page-title { margin-bottom: 1.875rem; color: var(--color-gold); font-size: clamp(2rem, 5vw, 2.5rem); text-align: center; text-transform: uppercase; }
 
-  .btn { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 3rem; padding: .5rem 1.25rem; font-weight: 500; text-align: center; text-transform: uppercase; letter-spacing: .02em; border: 1px solid transparent; transition: background-color .15s; }
-  .btn:disabled { background: var(--color-tile); color: var(--color-muted); border-color: var(--color-line); }
-  .btn-buy { background: var(--color-green); color: #fff; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 2.75rem; padding: .5rem 1.25rem; border-radius: var(--radius-md); color: #fff; font-size: .9375rem; font-weight: 700; text-align: center; text-transform: uppercase; transition: background-color .3s ease, transform .3s ease; }
+  .btn:disabled { background: #6f7c7d; }
+  .btn-buy { background: var(--color-green); }
   .btn-buy:hover:not(:disabled) { background: var(--color-green-dark); }
-  .btn-line { border-color: var(--color-green); color: var(--color-green); }
-  .btn-line:hover:not(:disabled) { background: var(--color-green); color: #fff; }
-  .btn-small { min-height: 2.75rem; padding: .25rem .875rem; }
-  .field { display: block; width: 100%; min-height: 3rem; padding: .5rem .75rem; background: #fff; border: 1px solid #7b7e74; font-size: 1rem; text-transform: none; letter-spacing: 0; }
+  .btn-line { background: var(--color-gold-dark); }
+  .btn-line:hover:not(:disabled) { background: rgb(135, 100, 12); }
+  .btn-send { background: var(--color-indigo); }
+  .btn-send:hover:not(:disabled) { background: var(--color-indigo-dark); }
+  .btn-small { font-size: .8125rem; padding-inline: .875rem; }
+  .field { display: block; width: 100%; min-height: 2.875rem; padding: .625rem .75rem; background: #fff; color: #111; border: 1px solid #999; border-radius: var(--radius-md); font-size: 1rem; font-weight: 400; }
   textarea.field { min-height: 7rem; }
-  .label { display: block; margin-bottom: .25rem; }
-  .link { color: var(--color-green); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
-  .link:hover { text-decoration-thickness: 2px; }
-  .panel { padding: 1rem; border: 1px solid var(--color-line); }
+  .label { display: block; margin-bottom: .5rem; font-size: .95rem; font-weight: 600; }
+  .link { text-decoration: underline; text-underline-offset: 3px; }
+  .link:hover { color: var(--color-gold-dark); }
+  .panel { padding: 1.25rem; background: #fff; border-radius: 10px; box-shadow: var(--shadow-panel); }
+  .panel > h2:first-child, .panel > legend:first-child { margin-bottom: 1rem; color: var(--color-gold); font-size: 1.5rem; font-weight: 700; text-align: center; }
 
-  .prose { max-width: 42rem; }
-  .prose h2 { margin: 2rem 0 .25rem; padding-top: .75rem; border-top: 1px solid var(--color-line); }
+  /* Product cards. */
+  .card { display: flex; flex-direction: column; overflow: hidden; background: #fff; border-radius: var(--radius-lg); box-shadow: var(--shadow-card); transition: transform .25s ease, box-shadow .25s ease; }
+  .card:hover { transform: translateY(-6px); box-shadow: var(--shadow-lift); }
+
+  /* Forms on the see-through box over the cart photo. */
+  .auth { width: 100%; max-width: 25rem; padding: 1.875rem 1.5rem; color: #fff; background: rgba(60, 60, 60, .45); backdrop-filter: blur(35px); border-radius: var(--radius-lg); box-shadow: 5px 5px 15px rgba(0, 0, 0, .5); }
+  .auth h1 { padding: 0 0 1.5rem; color: #fff; font-family: var(--font-sans); font-size: 1.5rem; text-align: center; text-transform: none; text-shadow: none; }
+  .auth .text-muted { color: #e2e2e2; }
+  .auth .link:hover { color: rgb(150, 197, 255); }
+  .auth .field { border-color: transparent; }
+
+  .prose { max-width: 42rem; margin-inline: auto; }
+  .prose h2 { margin: 2rem 0 .5rem; }
   .prose p, .prose ul { margin-bottom: .75rem; }
-  .prose ul { list-style: "–  "; padding-left: 1rem; }
+  .prose ul { list-style: disc; padding-left: 1.25rem; }
 
   .table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
-  .table th { text-align: left; font-weight: 400; color: var(--color-muted); padding: .5rem .75rem; border-bottom: 1px solid var(--color-ink); white-space: nowrap; }
+  .table th { padding: .5rem .75rem; border-bottom: 2px solid var(--color-gold); text-align: left; white-space: nowrap; }
   .table td { padding: .625rem .75rem; border-bottom: 1px solid var(--color-line); vertical-align: middle; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
+  .card:hover { transform: none; }
 }

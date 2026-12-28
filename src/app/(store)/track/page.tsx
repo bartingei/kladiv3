@@ -6,9 +6,9 @@ export const metadata: Metadata = { title: "Track an order", description: "See w
 
 export default function TrackPage() {
   return (
-    <div className="wrap max-w-xl py-10">
-      <h1>Track an order</h1>
-      <ActionForm action={trackOrder} submit="Find my order" className="mt-4 grid gap-4 border-t border-line pt-4">
+    <div className="wrap max-w-xl py-11">
+      <h1 className="page-title">Track an order</h1>
+      <ActionForm action={trackOrder} submit="Find my order" className="panel grid gap-4">
         <Field id="number" label="Order number" placeholder="K00012" required hint="It is in your confirmation email." />
         <Field id="contact" label="Phone or email used for the order" required />
       </ActionForm>

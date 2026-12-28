@@ -14,8 +14,8 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const t = await todo();
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[14rem_1fr]">
-      <header className="border-b border-line lg:min-h-dvh lg:border-b-0 lg:border-r">
-        <div className="flex items-center justify-between gap-4 px-4 py-3"><Link href="/admin" className="font-semibold uppercase">{shop.name} admin</Link></div>
+      <header className="bg-dark text-white lg:min-h-dvh">
+        <div className="flex items-center justify-between gap-4 px-4 py-3"><Link href="/admin" className="text-2xl font-bold text-gold">{shop.name} admin</Link></div>
         <AdminNav items={[
           { href: "/admin", label: "Dashboard" }, { href: "/admin/orders", label: "Orders", count: t.toPack + t.toShip + t.refunds }, { href: "/admin/products", label: "Products" },
           { href: "/admin/inventory", label: "Stock" }, { href: "/admin/promotions", label: "Promotions" }, { href: "/admin/reviews", label: "Reviews", count: t.reviews },
@@ -23,7 +23,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         ]} />
         <div className="flex gap-4 px-4 py-3 text-sm lg:mt-6 lg:grid"><Link className="link" href="/">Go to the shop</Link><form action={signOut}><button className="link">Sign out</button></form></div>
       </header>
-      <main className="min-w-0 p-4 lg:p-6">{children}</main>
+      <main className="min-w-0 bg-ground p-4 lg:p-6">{children}</main>
     </div>
   );
 }

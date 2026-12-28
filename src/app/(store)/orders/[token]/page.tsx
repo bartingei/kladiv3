@@ -31,9 +31,9 @@ export default async function OrderPage({ params }: { params: Promise<{ token: s
   const chat = whatsappLink(`Hello ${shop.name}, I am asking about order ${number}.`);
   const receipt = payments.find((p) => p.status === "succeeded")?.receipt;
   return (
-    <div className="wrap max-w-4xl py-6">
-      <p className="text-muted">Order {number}, placed {formatDate(order.createdAt, true)}</p>
-      <h1 className="lead mt-1 normal-case">
+    <div className="wrap max-w-4xl py-11">
+      <p className="text-center text-muted">Order {number}, placed {formatDate(order.createdAt, true)}</p>
+      <h1 className="page-title mt-2">
         {pending ? (waiting ? "Finish the payment" : "Pay for your order") : { paid: "Thank you, your order is paid", packed: "Your order is packed", shipped: "Your order is on the way", delivered: "Your order was delivered", cancelled: "This order was cancelled", pending_payment: "" }[order.status]}
       </h1>
 
@@ -53,9 +53,9 @@ export default async function OrderPage({ params }: { params: Promise<{ token: s
       {order.status === "cancelled" && !order.refundDue ? <p className="mt-4">The pieces are back in the shop. <Link className="link" href="/shop">Keep shopping</Link></p> : null}
 
       {reached >= 0 ? (
-        <ol className="mt-6 grid grid-cols-4 border border-line" aria-label="Progress">
+        <ol className="panel grid grid-cols-4 gap-2 text-center" aria-label="Progress">
           {steps.map((s, i) => (
-            <li key={s} aria-current={i === reached ? "step" : undefined} className={`border-t-4 px-2 py-2.5 sm:px-3 ${i <= reached ? "border-ink" : "border-transparent text-muted"} ${i === reached ? "font-semibold" : ""}`}>
+            <li key={s} aria-current={i === reached ? "step" : undefined} className={`rounded-md px-1 py-2.5 text-sm font-bold sm:text-base ${i <= reached ? "bg-green text-white" : "bg-ground text-muted"}`}>
               {statusLabels[s]}<span className="sr-only">{i <= reached ? " (done)" : " (not yet)"}</span>
             </li>
           ))}
@@ -63,13 +63,13 @@ export default async function OrderPage({ params }: { params: Promise<{ token: s
       ) : null}
       {order.trackingNumber || order.courier ? <p className="mt-4">{order.courier ? <>Courier: <strong>{order.courier}</strong>. </> : null}{order.trackingNumber ? <>Tracking number: <strong>{order.trackingNumber}</strong>.</> : null}</p> : null}
 
-      <div className="mt-8 grid gap-8 md:grid-cols-[1.5fr_1fr]">
-        <section aria-labelledby="pieces">
+      <div className="mt-8 grid items-start gap-8 md:grid-cols-[1.5fr_1fr]">
+        <section className="panel" aria-labelledby="pieces">
           <h2 id="pieces">Pieces</h2>
           <ul className="mt-2">
             {items.map((i) => (
               <li key={i.id} className="grid grid-cols-[4rem_1fr_auto] items-center gap-4 border-b border-line py-3">
-                <span className="relative block aspect-[3/4] bg-tile">{i.image ? <Image src={i.image} alt="" fill sizes="64px" className="object-contain mix-blend-multiply" /> : null}</span>
+                <span className="relative block aspect-square">{i.image ? <Image src={i.image} alt="" fill sizes="64px" className="object-contain" /> : null}</span>
                 <span><strong>{i.name}</strong><br /><span className="text-sm text-muted">{variantLabel(i)}{i.quantity > 1 ? `, ${i.quantity} pieces` : ""}</span></span>
                 <span className="tabular-nums">{money(i.price * i.quantity)}</span>
               </li>
@@ -82,7 +82,7 @@ export default async function OrderPage({ params }: { params: Promise<{ token: s
             {receipt ? <><dt className="text-muted">Payment receipt</dt><dd className="text-muted">{receipt}</dd></> : null}
           </dl>
         </section>
-        <div className="grid content-start gap-6">
+        <div className="panel grid content-start gap-6">
           <section><h2>Delivery</h2><p className="mt-1">{deliveryOptions.find((d) => d.id === order.delivery)?.label}</p>{order.address ? <p className="whitespace-pre-line">{order.address}</p> : null}</section>
           <section><h2>History</h2><ul className="mt-1 grid gap-2">{events.toReversed().map((e) => <li key={e.id}><span className="text-sm text-muted">{formatDate(e.createdAt, true)}</span><br />{e.note || statusLabels[e.status]}</li>)}</ul></section>
           {chat ? <a href={chat} target="_blank" rel="noopener" className="btn btn-line">Ask about this order on WhatsApp</a> : null}

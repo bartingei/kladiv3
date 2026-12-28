@@ -1,90 +1,73 @@
 import Form from "next/form";
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { subscribe } from "@/actions/customer";
-import { departments, shop } from "@/config/shop";
+import { shop } from "@/config/shop";
 import type { getCategories } from "@/lib/catalogue";
 import { whatsappLink } from "@/lib/whatsapp";
 import { ActionForm } from "./form";
-import { HeaderName, HeaderSheet } from "./header-parts";
-import { BagIcon, HeartIcon, MenuIcon, SearchIcon, UserIcon } from "./icons";
+import { HeaderSheet } from "./header-parts";
+import { MenuIcon, SearchIcon, SendIcon } from "./icons";
 
 type Categories = Awaited<ReturnType<typeof getCategories>>;
-const cell = "relative grid size-12 place-items-center hover:bg-tile";
-
-function SearchForm() {
-  return (
-    <Form action="/shop" role="search" className="flex">
-      <input name="q" type="search" required maxLength={80} autoFocus aria-label="Search the shop" placeholder="Jackets, boots, bags" className="h-14 min-w-0 flex-1 px-3 text-base -outline-offset-2 md:px-4" />
-      <button className="btn btn-buy h-14">Search</button>
-    </Form>
-  );
-}
+const navLink = "flex h-14 items-center font-bold hover:text-white hover:underline";
 
 export function Header({ categories, cartCount, signedIn, isAdmin }: { categories: Categories; cartCount: number; signedIn: boolean; isAdmin: boolean }) {
-  const links: [string, string][] = [["New in", "/shop"], ...categories.filter((c) => c.count).map((c) => [c.name, `/shop/${c.slug}`] as [string, string]), ["Sale", "/shop?sale=1"]];
-  const account = signedIn ? "Your account" : "Sign in";
+  const links: [string, string][] = [["Home", "/"], ["Shop", "/shop"], ["Contact", "/contact"], ["Wish list", "/wishlist"], signedIn ? ["Account", "/account"] : ["Login", "/login"], ...(isAdmin ? [["Admin", "/admin"] as [string, string]] : [])];
   return (
-    <header className="sticky top-0 z-30 border-b border-line bg-white">
-      <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-white focus:p-3">Skip to content</a>
-      <div className="grid grid-cols-[1fr_auto_1fr] items-center xl:grid-cols-[auto_1fr_auto]">
-        <div className="flex xl:hidden">
-          <HeaderSheet label="Menu" icon={<MenuIcon />} className={`${cell} border-r border-line`}>
-            <nav aria-label="Menu">
-              <ul>{[...links, ["Wish list", "/wishlist"], ["Track an order", "/track"], ["Help", "/help"], ...(isAdmin ? [["Admin", "/admin"]] : [])].map(([label, href]) => (
-                <li key={href} className="border-b border-line"><Link href={href} className="caps flex min-h-12 items-center px-3 text-green md:px-4">{label}</Link></li>
-              ))}</ul>
-            </nav>
-          </HeaderSheet>
-          <HeaderSheet label="Search" icon={<SearchIcon />} className={`${cell} border-r border-line`}><SearchForm /></HeaderSheet>
-        </div>
-        <HeaderName name={shop.name} />
-        <nav aria-label="Shop" className="hidden min-w-0 overflow-x-auto [scrollbar-width:none] xl:block">
-          <ul className="caps flex whitespace-nowrap">
-            {links.map(([label, href]) => <li key={href}><Link href={href} className="flex h-12 items-center px-2.5 -outline-offset-2 hover:underline hover:underline-offset-4">{label}</Link></li>)}
-          </ul>
-        </nav>
-        <nav aria-label="Your things" className="flex justify-end">
-          {isAdmin ? <Link href="/admin" className="caps hidden h-12 place-items-center px-3 hover:underline xl:grid">Admin</Link> : null}
-          <div className="hidden xl:block"><HeaderSheet label="Search" icon={<SearchIcon />} className={`${cell} border-l border-line`}><SearchForm /></HeaderSheet></div>
-          <Link href="/wishlist" className={`${cell} hidden! border-l border-line xl:grid!`} aria-label="Wish list"><HeartIcon /></Link>
-          <Link href={signedIn ? "/account" : "/login"} className={`${cell} border-l border-line`} aria-label={account}><UserIcon /></Link>
-          <Link href="/cart" className={`${cell} border-l border-line`} aria-label={`Cart, ${cartCount} ${cartCount === 1 ? "item" : "items"}`}>
-            <BagIcon />
-            {cartCount ? <span className="absolute inset-x-0 top-[1.2rem] text-center text-xs font-semibold leading-4 tabular-nums">{cartCount}</span> : null}
-          </Link>
+    <header className="glass-dark sticky top-0 z-30 h-14 text-gold">
+      <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-white focus:p-3 focus:text-ink">Skip to content</a>
+      <div className="flex items-center justify-between gap-4 px-5">
+        <Link href="/" className="text-[2rem] font-bold uppercase leading-none">{shop.name}</Link>
+        <nav aria-label="Main" className="flex items-center gap-5">
+          <ul className="hidden gap-5 md:flex">{links.map(([label, href]) => <li key={href}><Link href={href} className={navLink}>{label}</Link></li>)}</ul>
+          <Link href="/cart" className={`${navLink} whitespace-nowrap`} aria-label={`Cart, ${cartCount} ${cartCount === 1 ? "item" : "items"}`}>Cart ({cartCount})</Link>
+          <div className="-mr-2 flex">
+            <HeaderSheet label="Search" icon={<SearchIcon />} className="grid size-11 place-items-center hover:text-white">
+              <Form action="/shop" role="search" className="flex gap-2 px-5 pb-5">
+                <input name="q" type="search" required maxLength={80} autoFocus aria-label="Search the shop" placeholder="Search jackets, boots, bags" className="field min-w-0 flex-1" />
+                <button className="btn btn-buy">Search</button>
+              </Form>
+            </HeaderSheet>
+            <div className="md:hidden">
+              <HeaderSheet label="Menu" icon={<MenuIcon />} className="grid size-11 place-items-center hover:text-white">
+                <nav aria-label="Menu" className="grid grid-cols-2 gap-x-6 px-5 pb-6">
+                  <ul>{links.map(([label, href]) => <li key={href}><Link href={href} className="flex min-h-11 items-center font-bold text-gold">{label}</Link></li>)}</ul>
+                  <ul>{[...categories.filter((c) => c.count).map((c) => [c.name, `/shop/${c.slug}`]), ["Sale", "/shop?sale=1"]].map(([label, href]) => <li key={href}><Link href={href} className="flex min-h-11 items-center">{label}</Link></li>)}</ul>
+                </nav>
+              </HeaderSheet>
+            </div>
+          </div>
         </nav>
       </div>
     </header>
   );
 }
 
-export function Footer() {
+function FooterColumn({ title, children }: { title: string; children: ReactNode }) {
+  return <div><h2 className="mb-3 text-lg text-gold">{title}</h2>{children}</div>;
+}
+const footerLinks = (links: [string, string][]) => (
+  <ul>{links.map(([label, href]) => <li key={href}><Link href={href} className="inline-flex min-h-11 items-center text-[#d1d5db] hover:text-white md:min-h-8">{label}</Link></li>)}</ul>
+);
+
+export function Footer({ signedIn }: { signedIn: boolean }) {
   const chat = whatsappLink(`Hello ${shop.name}, I have a question.`);
-  const column = (title: string, links: [string, string][]) => (
-    <nav aria-label={title}>
-      <h2 className="mb-2">{title}</h2>
-      <ul>{links.map(([label, href]) => <li key={href}><Link href={href} className="flex min-h-11 items-center text-green hover:underline md:min-h-8">{label}</Link></li>)}</ul>
-    </nav>
-  );
   return (
-    <footer className="mt-20 border-t border-line pb-24 pt-6 md:pb-6">
-      <div className="wrap grid gap-10 sm:grid-cols-2 lg:grid-cols-[1.6fr_1fr_1fr]">
-        <div className="sm:col-span-2 lg:col-span-1">
-          <h2>Get an email when new pieces arrive</h2>
-          <div className="mt-4 max-w-md">
-            <ActionForm action={subscribe} submit="Sign up" className="flex flex-wrap [&>div]:w-full" buttonClass="btn btn-buy" resetOnSuccess>
-              <input name="email" type="email" required autoComplete="email" aria-label="Your email" placeholder="name@example.com" className="field min-w-0 flex-1" />
-            </ActionForm>
-          </div>
-          <p className="mt-3 text-sm text-muted">You can stop the emails at any time. See our <Link className="link" href="/privacy">privacy notice</Link>.</p>
-        </div>
-        {column("Shop", [["Everything", "/shop"], ...Object.entries(departments).filter(([k]) => k !== "unisex").map(([k, v]) => [v, `/shop?department=${k}`] as [string, string]), ["Sale", "/shop?sale=1"]])}
-        {column("Help", [["Track an order", "/track"], ["Delivery, payment and returns", "/help"], ["Contact us", "/contact"], ["Terms", "/terms"], ["Privacy", "/privacy"]])}
+    <footer className="bg-dark py-12 text-center text-white">
+      <div className="wrap grid gap-8 md:grid-cols-4">
+        <FooterColumn title={shop.name}><p className="text-[#d1d5db]" lang="sw">{shop.tagline}</p></FooterColumn>
+        <FooterColumn title="Quick Links">{footerLinks([["Home", "/"], ["Shop", "/shop"], ["Sale", "/shop?sale=1"], ["Wish list", "/wishlist"], signedIn ? ["Your account", "/account"] : ["Login", "/login"]])}</FooterColumn>
+        <FooterColumn title="Customer Service">{footerLinks([["Contact Us", "/contact"], ["Track an order", "/track"], ["Delivery, payment and returns", "/help"], ["Terms", "/terms"], ["Privacy", "/privacy"]])}</FooterColumn>
+        <FooterColumn title="Connect With Us">
+          {chat ? <a className="inline-flex min-h-11 items-center text-[#d1d5db] hover:text-white md:min-h-8" href={chat} target="_blank" rel="noopener">Chat on WhatsApp</a> : null}
+          <p className="mb-2 mt-2 text-[#d1d5db]">Subscribe to our newsletter</p>
+          <ActionForm action={subscribe} submit={<><SendIcon /><span className="sr-only">Sign up</span></>} pendingLabel="…" className="mx-auto flex max-w-sm flex-wrap [&>div]:w-full" buttonClass="btn btn-send rounded-l-none" resetOnSuccess>
+            <input name="email" type="email" required autoComplete="email" aria-label="Your email" placeholder="Your email" className="field min-w-0 flex-1 rounded-r-none border-transparent" />
+          </ActionForm>
+        </FooterColumn>
       </div>
-      <div className="wrap mt-10 flex flex-wrap justify-between gap-3 text-sm text-muted">
-        <p>© {new Date().getFullYear()} {shop.name}. {shop.tagline}.</p>
-        {chat ? <a className="link" href={chat} target="_blank" rel="noopener">Chat on WhatsApp</a> : null}
-      </div>
+      <p className="wrap mt-8"><span className="block border-t border-[#374151] pt-8">&copy; {new Date().getFullYear()} {shop.name}. All rights reserved.</span></p>
     </footer>
   );
 }

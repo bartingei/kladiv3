@@ -93,7 +93,7 @@ async function main() {
       { code: "FREEDEL", type: "free_delivery", minSubtotal: 5000 },
     ]);
     await tx.insert(banners).values([
-      { kind: "bar", title: "10% off orders over KSh 1,000 with code KARIBU10", linkLabel: "Shop new in", linkHref: "/shop" },
+      { kind: "bar", title: "10% off orders over Ksh. 1,000 with code KARIBU10", linkLabel: "Shop new in", linkHref: "/shop" },
       { kind: "popup", title: "Hear about new pieces first", body: "Most pieces are one of a kind. Get an email when new ones go up.", collectEmail: true },
     ]);
   });

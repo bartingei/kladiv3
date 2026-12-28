@@ -33,7 +33,7 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
       <h1>Stock</h1>
       <form className="mt-5 flex flex-wrap items-end gap-4">
         <label className="label min-w-52 flex-1">Product or stock code<input name="q" type="search" defaultValue={q} className="field mt-1" /></label>
-        <label className="flex min-h-12 items-center gap-2"><input type="checkbox" name="low" value="1" defaultChecked={low} className="size-5 accent-ink" />Last piece or sold out</label>
+        <label className="flex min-h-12 items-center gap-2"><input type="checkbox" name="low" value="1" defaultChecked={low} className="size-5 accent-gold-dark" />Last piece or sold out</label>
         <button className="btn btn-line">Show</button>
       </form>
       <div className="panel mt-5 overflow-x-auto !p-0">

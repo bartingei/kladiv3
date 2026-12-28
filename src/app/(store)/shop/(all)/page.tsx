@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { ShopView } from "@/components/shop-view";
+import { shop } from "@/config/shop";
 import { parseFilters, type RawParams } from "@/lib/catalogue";
 
 type Props = { searchParams: Promise<RawParams> };
@@ -18,5 +19,5 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
 
 export default async function ShopPage({ searchParams }: Props) {
   const params = await searchParams;
-  return <ShopView params={params} category={null} title={params.sale === "1" ? "Sale" : "Everything in the shop"} />;
+  return <ShopView params={params} category={null} title={params.sale === "1" ? "Sale" : shop.name} />;
 }

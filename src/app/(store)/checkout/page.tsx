@@ -13,9 +13,9 @@ export default async function CheckoutPage() {
   const [cart, user] = await Promise.all([getCart(), getUser()]);
   if (!cart.items.length || cart.hasStockProblem || cart.promoProblem) redirect("/cart");
   return (
-    <div className="wrap max-w-6xl py-6">
-      <h1>Check out</h1>
-      <p className="mb-6 mt-2 text-muted">{user ? null : <>Have an account? <Link className="link" href="/login?next=/checkout">Sign in</Link>. You can also order without one. </>}We hold your pieces for {shop.holdMinutes} minutes while you pay.</p>
+    <div className="wrap py-11">
+      <h1 className="page-title">Check out</h1>
+      <p className="-mt-4 mb-8 text-center">{user ? null : <>Have an account? <Link className="link" href="/login?next=/checkout">Sign in</Link>. You can also order without one. </>}We hold your pieces for {shop.holdMinutes} minutes while you pay.</p>
       <CheckoutForm methods={availableMethods()} defaults={{ name: user?.name ?? "", email: user?.email ?? "" }} subtotal={cart.subtotal} discount={cart.discount} freeDelivery={cart.promo?.type === "free_delivery"} />
     </div>
   );

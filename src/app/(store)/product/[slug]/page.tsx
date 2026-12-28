@@ -61,31 +61,31 @@ export default async function ProductPage({ params }: Props) {
         ],
       }} />
       <RememberView id={product.id} />
-      <nav aria-label="Breadcrumb" className="wrap flex h-11 items-center gap-1.5 border-b border-line"><Link className="link" href="/shop">Shop</Link> / <Link className="link" href={`/shop/${product.category.slug}`}>{product.category.name}</Link></nav>
-      <div className="grid lg:grid-cols-2">
+      <nav aria-label="Breadcrumb" className="wrap flex min-h-11 items-center gap-1.5 pt-4"><Link className="link" href="/shop">Shop</Link> / <Link className="link" href={`/shop/${product.category.slug}`}>{product.category.name}</Link></nav>
+      <div className="wrap pt-2"><div className="grid gap-8 rounded-lg bg-white p-5 shadow-card md:p-8 lg:grid-cols-2 lg:gap-12">
         <Gallery images={product.images} name={product.name} />
-        <div className="wrap grid content-start gap-6 pt-4 lg:mx-0 lg:max-w-lg lg:pb-10 lg:pt-6">
+        <div className="grid content-start gap-5">
           <div>
-            <div className="flex justify-between gap-4"><h1>{product.name}</h1><p className="shrink-0"><Price price={product.price} was={product.compareAtPrice} /></p></div>
-            {off ? <p className="text-red">{off}% off</p> : null}
-            {product.ratingCount ? <a href="#reviews" className="mt-1 inline-flex min-h-8 items-center gap-2 text-green"><Stars value={product.ratingAverage} /> {product.ratingCount} {product.ratingCount === 1 ? "review" : "reviews"}</a> : null}
+            <h1>{product.name}</h1><p className="mt-2 text-xl"><Price price={product.price} was={product.compareAtPrice} /></p>
+            {off ? <p className="font-bold text-red">{off}% off</p> : null}
+            {product.ratingCount ? <a href="#reviews" className="mt-1 inline-flex min-h-8 items-center gap-2"><Stars value={product.ratingAverage} /> {product.ratingCount} {product.ratingCount === 1 ? "review" : "reviews"}</a> : null}
           </div>
           <BuyBox variants={product.variants.map(({ id, size, colour, stock }) => ({ id, size, colour, stock }))} />
-          <div className="-mt-4 grid gap-2 sm:grid-cols-2">
+          <div className="grid gap-2 sm:grid-cols-2">
             <WishButton productId={product.id} slug={product.slug} name={product.name} wished={wished.has(product.id)} withLabel />
             {chat ? <a className="btn btn-line" href={chat} target="_blank" rel="noopener"><WhatsAppIcon /> Ask on WhatsApp</a> : null}
           </div>
           {product.description ? <p className="whitespace-pre-line">{product.description}</p> : null}
           <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 border-t border-line pt-4">
-            <dt className="text-muted">Condition</dt><dd>{conditions[product.condition].label}. {conditions[product.condition].note}</dd>
-            {product.brand ? <><dt className="text-muted">Brand</dt><dd>{product.brand}</dd></> : null}
-            <dt className="text-muted">For</dt><dd>{departments[product.department]}</dd>
-            <dt className="text-muted">Delivery</dt><dd><Link className="link" href="/help">See fees and returns</Link></dd>
+            <dt className="font-bold">Condition</dt><dd>{conditions[product.condition].label}. {conditions[product.condition].note}</dd>
+            {product.brand ? <><dt className="font-bold">Brand</dt><dd>{product.brand}</dd></> : null}
+            <dt className="font-bold">For</dt><dd>{departments[product.department]}</dd>
+            <dt className="font-bold">Delivery</dt><dd><Link className="link" href="/help">See fees and returns</Link></dd>
           </dl>
         </div>
-      </div>
+      </div></div>
 
-      <section id="reviews" className="wrap mt-10 grid gap-6 border-t border-line pt-4 lg:grid-cols-[1fr_1.4fr]" aria-labelledby="reviews-title">
+      <section id="reviews" className="wrap mt-12 grid gap-6 lg:grid-cols-[1fr_1.4fr]" aria-labelledby="reviews-title">
         <div>
           <h2 id="reviews-title">Reviews</h2>
           {canReview === "can-review" ? (
@@ -99,13 +99,13 @@ export default async function ProductPage({ params }: Props) {
         {product.reviews.length ? (
           <ul className="grid gap-4">
             {product.reviews.map((r) => (
-              <li key={r.id} className="border-b border-line pb-4"><Stars value={r.rating} /><p className="mt-2 whitespace-pre-line">{r.body}</p><p className="mt-2 text-sm text-muted">{r.name.split(" ")[0]}, {formatDate(r.createdAt)}</p></li>
+              <li key={r.id} className="panel"><Stars value={r.rating} /><p className="mt-2 whitespace-pre-line">{r.body}</p><p className="mt-2 text-sm text-muted">{r.name.split(" ")[0]}, {formatDate(r.createdAt)}</p></li>
             ))}
           </ul>
         ) : <p>No reviews yet.</p>}
       </section>
 
-      {related.length ? <section className="mt-16" aria-labelledby="related"><h2 id="related" className="wrap mb-3">You might also like</h2><ProductGrid products={related} /></section> : null}
+      {related.length ? <section className="py-12" aria-labelledby="related"><h2 id="related" className="text-center">You might also like</h2><ProductGrid products={related} /></section> : null}
     </div>
   );
 }

@@ -1,6 +1,6 @@
 import { shop } from "@/config/shop";
 
-export const money = (amount: number) => `KSh ${Math.round(amount).toLocaleString("en-KE")}`;
+export const money = (amount: number) => `Ksh. ${Math.round(amount).toLocaleString("en-KE")}`;
 
 export const formatDate = (date: Date, withTime = false) =>
   new Intl.DateTimeFormat("en-KE", {

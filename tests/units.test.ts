@@ -40,7 +40,7 @@ describe("discounts", () => {
     expect(promotionProblem(promo({ endsAt: now }), 1, now)).toMatch("ended");
     expect(promotionProblem(promo({ startsAt: new Date("2026-07-01") }), 1, now)).toMatch("not started");
     expect(promotionProblem(promo({ maxUses: 2, uses: 2 }), 1, now)).toMatch("fully used");
-    expect(promotionProblem(promo({ minSubtotal: 500 }), 499, now)).toMatch("KSh 500");
+    expect(promotionProblem(promo({ minSubtotal: 500 }), 499, now)).toMatch("Ksh. 500");
   });
 });
 

@@ -38,7 +38,7 @@ export function PayAgain({ token, methods, phone, waiting }: { token: string; me
       <input type="hidden" name="token" value={token} />
       <fieldset className="flex flex-wrap gap-x-6 gap-y-2">
         <legend className="label">Pay with</legend>
-        {methods.map((m) => <label key={m} className="flex min-h-11 items-center gap-2"><input type="radio" name="method" value={m} checked={method === m} onChange={() => setMethod(m)} className="size-5 accent-ink" />{methodLabels[m].label}</label>)}
+        {methods.map((m) => <label key={m} className="flex min-h-11 items-center gap-2"><input type="radio" name="method" value={m} checked={method === m} onChange={() => setMethod(m)} className="size-5 accent-gold-dark" />{methodLabels[m].label}</label>)}
       </fieldset>
       {method === "mpesa" ? <Field id="phone" label="M-Pesa number" type="tel" inputMode="tel" required defaultValue={phone} /> : null}
     </ActionForm>

@@ -5,16 +5,17 @@ import { startTransition, useActionState, useEffect, useState } from "react";
 import { addToCart } from "@/actions/cart";
 import { RECENT_COOKIE, parseRecent } from "@/lib/recent";
 import { FormMessage } from "./form";
+import { CartIcon } from "./icons";
 
 type Variant = { id: number; size: string; colour: string; stock: number };
 
 function Choice({ legend, values, value, onPick, available }: { legend: string; values: string[]; value: string | null; onPick: (v: string) => void; available: (v: string) => boolean }) {
   return (
     <fieldset>
-      <legend className="mb-2 normal-case">{legend}{value ? `: ${value}` : ""}</legend>
-      <div className="flex flex-wrap pl-px pt-px">
+      <legend className="mb-2 font-bold">{legend}{value ? `: ${value}` : ""}</legend>
+      <div className="flex flex-wrap gap-2">
         {values.map((v) => (
-          <label key={v} className={`inline-flex min-h-12 min-w-12 items-center justify-center -ml-px -mt-px border px-3 has-checked:border-ink has-checked:bg-ink has-checked:text-white has-checked:z-10 has-focus-visible:z-20 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 relative ${available(v) ? "border-line" : "border-line text-muted line-through"}`}>
+          <label key={v} className={`inline-flex min-h-12 min-w-12 items-center justify-center rounded-md border px-3 has-checked:border-gold-dark has-checked:bg-gold-dark has-checked:text-white has-checked:z-10 has-focus-visible:z-20 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 relative ${available(v) ? "border-line" : "border-line text-muted line-through"}`}>
             <input type="radio" name={legend} value={v} checked={value === v} onChange={() => onPick(v)} className="sr-only" />
             {v}{available(v) ? null : <span className="sr-only"> (sold out)</span>}
           </label>
@@ -33,7 +34,7 @@ export function BuyBox({ variants }: { variants: Variant[] }) {
   const [size, setSize] = useState<string | null>(only?.size ?? (sizes.length === 1 ? sizes[0] : null));
   const [colour, setColour] = useState<string | null>(only ? only.colour || null : colours.length === 1 ? colours[0] : null);
   const chosen = variants.find((v) => v.size === size && (colours.length ? v.colour === colour : true));
-  if (!buyable.length) return <p className="caps bg-tile p-4">Sold out</p>;
+  if (!buyable.length) return <p className="rounded-md bg-ground p-4 text-center font-bold uppercase">Sold out</p>;
   const missing = !size ? "Choose a size" : colours.length && !colour ? "Choose a colour" : null;
   return (
     <form action={dispatch} className="grid gap-5" onSubmit={(e) => { e.preventDefault(); const data = new FormData(e.currentTarget); startTransition(() => dispatch(data)); }}>
@@ -46,9 +47,9 @@ export function BuyBox({ variants }: { variants: Variant[] }) {
       <input type="hidden" name="variantId" value={chosen?.id ?? ""} />
       <div>
         <button className="btn btn-buy w-full" disabled={pending || !!missing || !chosen?.stock}>
-          {pending ? "Adding…" : missing ?? (chosen?.stock ? "Add to cart" : "Sold out in this option")}
+          {pending ? "Adding…" : missing ?? (chosen?.stock ? <><CartIcon /> Add to cart</> : "Sold out in this option")}
         </button>
-        {chosen && chosen.stock > 0 && chosen.stock <= 2 ? <p className="mt-2">{chosen.stock === 1 ? "Only one of these." : "Only two of these left."}</p> : null}
+        {chosen && chosen.stock > 0 && chosen.stock <= 2 ? <p className="mt-2 text-red">{chosen.stock === 1 ? "Only one of these." : "Only two of these left."}</p> : null}
         <FormMessage state={state} />
         {state.ok ? <Link href="/cart" className="btn btn-line mt-2 w-full">Go to cart</Link> : null}
       </div>

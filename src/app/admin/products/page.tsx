@@ -29,7 +29,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-4"><h1>Products</h1><Link href="/admin/products/new" className="btn btn-buy">Add a product</Link></div>
-      {params.saved ? <p role="status" className="mt-4 bg-green-soft px-3 py-2 text-green-dark">Saved.</p> : null}
+      {params.saved ? <p role="status" className="mt-4 rounded-sm bg-green-soft px-3 py-2 text-green-dark">Saved.</p> : null}
       <form className="mt-5 flex items-end gap-3"><label className="label flex-1">Search by name<input name="q" type="search" defaultValue={q} className="field mt-1" /></label><button className="btn btn-line mb-1">Search</button></form>
       <div className="panel mt-5 overflow-x-auto !p-0">
         <table className="table"><thead><tr><th><span className="sr-only">Photo</span></th><th>Name</th><th>Category</th><th>Price</th><th>In stock</th><th>In shop</th></tr></thead>

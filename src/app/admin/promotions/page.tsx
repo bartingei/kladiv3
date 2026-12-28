@@ -48,7 +48,7 @@ export default async function PromotionsPage() {
             <label className="label sm:col-span-2">More text (pop-ups only)<textarea name="body" maxLength={400} className="field mt-1" /></label>
             <Field id="linkLabel" label="Link text (optional)" maxLength={40} /><Field id="linkHref" label="Link address (optional)" placeholder="/shop?sale=1" maxLength={300} />
             <Dates prefix="banner" />
-            <label className="flex min-h-11 items-center gap-3 sm:col-span-2"><input type="checkbox" name="collectEmail" className="size-5 accent-ink" />Ask for an email for the newsletter (pop-ups only)</label>
+            <label className="flex min-h-11 items-center gap-3 sm:col-span-2"><input type="checkbox" name="collectEmail" className="size-5 accent-gold-dark" />Ask for an email for the newsletter (pop-ups only)</label>
           </ActionForm></details>
       </section>
     </>

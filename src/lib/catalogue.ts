@@ -59,10 +59,12 @@ const cardFields = {
   compareAtPrice: products.compareAtPrice, images: products.images, condition: products.condition,
   ratingAverage: products.ratingAverage, ratingCount: products.ratingCount, stock: inStock,
   sizes: sql<string[]>`(select coalesce(array_agg(distinct v.size), '{}') from ${variants} v where v.product_id = ${productId} and v.stock > 0 and not v.archived)`,
+  /** The option to put in the cart straight from the card, when there is only one to choose. */
+  onlyVariantId: sql<number | null>`(select case when count(*) = 1 then min(v.id) end from ${variants} v where v.product_id = ${productId} and v.stock > 0 and not v.archived)`,
 };
 export type ProductCard = {
   id: number; slug: string; name: string; brand: string | null; price: number; compareAtPrice: number | null; images: string[];
-  condition: Condition; ratingAverage: number; ratingCount: number; stock: number; sizes: string[];
+  condition: Condition; ratingAverage: number; ratingCount: number; stock: number; sizes: string[]; onlyVariantId: number | null;
 };
 
 function conditionsFor(f: Filters): SQL[] {

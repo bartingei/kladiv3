@@ -11,7 +11,7 @@ function Stat({ label, value, now, before }: { label: string; value: string; now
   return (
     <div className="panel">
       <dt className="text-muted">{label}</dt>
-      <dd className="lead mt-1">{value}</dd>
+      <dd className="mt-1 text-3xl font-bold">{value}</dd>
       <dd className="mt-1 text-sm text-muted">{change === null ? "Nothing to compare with yet" : change === 0 ? "Same as the period before" : `${Math.abs(change)}% ${change > 0 ? "more" : "less"} than the period before`}</dd>
     </div>
   );
@@ -27,7 +27,7 @@ function Bars({ title, rows }: { title: string; rows: { name: string; value: num
           {rows.map((r) => (
             <li key={r.name}>
               <p className="flex justify-between gap-3"><span>{r.name}{r.note ? <span className="text-sm text-muted"> {r.note}</span> : null}</span><span className="shrink-0 font-semibold tabular-nums">{money(r.value)}</span></p>
-              <div className="mt-1 h-2 bg-green" style={{ width: `${(r.value / max) * 100}%` }} />
+              <div className="mt-1 h-2 rounded-r-[4px] bg-green" style={{ width: `${(r.value / max) * 100}%` }} />
             </li>
           ))}
         </ul>
@@ -50,12 +50,12 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
     <>
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1>Dashboard</h1>
-        <nav aria-label="Period" className="flex flex-wrap border border-line">{Object.entries(ranges).map(([k, v]) => <Link key={k} href={`/admin?days=${k}`} aria-current={k === range ? "true" : undefined} className="grid min-h-11 place-items-center px-3 font-semibold aria-[current=true]:bg-ink aria-[current=true]:text-white">{v}</Link>)}</nav>
+        <nav aria-label="Period" className="flex flex-wrap overflow-hidden rounded-md bg-white shadow-card">{Object.entries(ranges).map(([k, v]) => <Link key={k} href={`/admin?days=${k}`} aria-current={k === range ? "true" : undefined} className="grid min-h-11 place-items-center px-3 font-semibold aria-[current=true]:bg-gold-dark aria-[current=true]:text-white">{v}</Link>)}</nav>
       </div>
       <ul className="mt-5 flex flex-wrap gap-2">
         {jobs.some(([n]) => n) ? jobs.filter(([n]) => n).map(([n, what, href]) => <li key={what}><Link href={href} className="btn btn-small btn-line">{n} {what}</Link></li>) : <li className="text-muted">Nothing is waiting for you.</li>}
       </ul>
-      <dl className="mt-5 grid sm:grid-cols-2 xl:grid-cols-4 [&>*]:-ml-px [&>*]:-mt-px">
+      <dl className="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Stat label="Sales" value={money(r.now.revenue)} now={r.now.revenue} before={r.previous.revenue} />
         <Stat label="Paid orders" value={String(r.now.orders)} now={r.now.orders} before={r.previous.orders} />
         <Stat label="Average order" value={money(average(r.now))} now={average(r.now)} before={average(r.previous)} />

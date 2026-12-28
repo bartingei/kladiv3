@@ -76,8 +76,8 @@ export function ProductForm({ product, categories }: { product: Product | null; 
         <Field id="brand" label="Brand (optional)" maxLength={60} defaultValue={product?.brand ?? ""} />
         <Field id="price" label="Price in KSh" type="number" min={1} required defaultValue={product?.price} />
         <Field id="compareAtPrice" label="Old price in KSh (optional)" type="number" min={0} defaultValue={product?.compareAtPrice ?? ""} hint="Fill this in to show the piece as on sale." />
-        <label className="flex min-h-11 items-center gap-3"><input type="checkbox" name="active" defaultChecked={product?.active ?? true} className="size-5 accent-ink" />Show in the shop</label>
-        <label className="flex min-h-11 items-center gap-3"><input type="checkbox" name="featured" defaultChecked={product?.featured} className="size-5 accent-ink" />Put first on the home page</label>
+        <label className="flex min-h-11 items-center gap-3"><input type="checkbox" name="active" defaultChecked={product?.active ?? true} className="size-5 accent-gold-dark" />Show in the shop</label>
+        <label className="flex min-h-11 items-center gap-3"><input type="checkbox" name="featured" defaultChecked={product?.featured} className="size-5 accent-gold-dark" />Put first on the home page</label>
       </section>
       <section className="panel">
         <h2>Sizes, colours and stock</h2>

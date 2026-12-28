@@ -6,10 +6,10 @@ export const metadata: Metadata = {
   metadataBase: new URL(shop.url),
   title: { default: `${shop.name}: pre-loved clothes, shoes and bags in Kenya`, template: `%s | ${shop.name}` },
   description: shop.description,
-  openGraph: { siteName: shop.name, type: "website", locale: "en_KE", images: ["/images/hero.jpg"] },
+  openGraph: { siteName: shop.name, type: "website", locale: "en_KE", images: ["/images/share.jpg"] },
   twitter: { card: "summary_large_image" },
 };
-export const viewport: Viewport = { themeColor: "#ffffff" };
+export const viewport: Viewport = { themeColor: "#333333" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
