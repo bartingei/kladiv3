@@ -1,7 +1,7 @@
 "use server";
 
 import { randomBytes } from "node:crypto";
-import { and, eq } from "drizzle-orm";
+import { and, eq, or, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -71,12 +71,16 @@ export async function trackOrder(_: FormState, form: FormData): Promise<FormStat
   let token = "";
   const result = await attempt(async () => {
     await limitByIp("track", 15, 900);
-    const number = parseOrderNumber(String(form.get("number") ?? ""));
+    const typed = String(form.get("number") ?? "").trim().slice(0, 60);
+    const number = parseOrderNumber(typed);
     const contact = String(form.get("contact") ?? "").trim();
-    if (!number || !contact) throw new UserError("Fill in both boxes. The order number looks like K00012.");
-    const [order] = await db.select().from(orders).where(eq(orders.number, number));
+    if (!typed || !contact) throw new UserError("Fill in both boxes. The order number looks like K00012.");
     const phone = normalisePhone(contact);
-    if (!order || (order.email.toLowerCase() !== contact.toLowerCase() && order.phone !== phone))
+    const [order] = await db.select({ token: orders.token }).from(orders).where(and(
+      or(number ? eq(orders.number, number) : undefined, eq(sql`upper(${orders.trackingNumber})`, typed.toUpperCase())),
+      or(eq(sql`lower(${orders.email})`, contact.toLowerCase()), phone ? eq(orders.phone, phone) : undefined),
+    )).limit(1);
+    if (!order)
       throw new UserError("We could not find an order with that number and that phone or email.");
     token = order.token;
   });
