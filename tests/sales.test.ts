@@ -116,6 +116,25 @@ describe("profit", () => {
     expect((await profitReport("7")).total.profit).toBe(600);
   });
 
+  it("gives the charts matching numbers", async () => {
+    const { product, variant } = await makeProduct({ price: 1000, cost: 400, stock: 3 });
+    await db.update(products).set({ costEstimated: true }).where(eq(products.id, product.id));
+    const order = await buy(variant.id);
+    await changeOrderStatus(order.id, "packed", "admin");
+    await changeOrderStatus(order.id, "delivered", "admin");
+    await recordInPersonSale(sale([{ variantId: variant.id, price: 900, quantity: 1 }, { variantId: null, name: "Scarf", cost: null, price: 100, quantity: 1 }]), "admin");
+    const r = await salesReport("7");
+    expect(r.byDay).toHaveLength(7);
+    expect(r.byDay.at(-1)).toMatchObject({ revenue: 2250, orders: 2, profit: 1100, pieces: 3, inPerson: 1000 });
+    expect(r.top).toMatchObject([{ name: product.name, sales: 1900, profit: 1100, pieces: 2 }, { name: "Scarf", profit: null, noCost: 1 }]);
+    expect(r.byCategory).toMatchObject([{ slot: 1, name: "Jackets", sales: 1900 }, { slot: null, name: "Other", sales: 100 }]);
+    expect(r.funnel).toEqual({ placed: 1, paid: 1, sent: 1, delivered: 1 });
+    expect(r.times.reduce((s, t) => s + t.orders, 0)).toBe(2);
+    expect(r.stock).toEqual({ fine: 0, low: 1, out: 0 });
+    expect(r.now.estimated).toBe(2);
+    expect(await profitReport("7")).toMatchObject({ estimatedProducts: 1, total: { estimated: 2 } });
+  });
+
   it("never gives the buying cost to the shop pages", async () => {
     const { product } = await makeProduct({ cost: 400 });
     expect(JSON.stringify(await getProduct(product.slug))).not.toContain("cost");

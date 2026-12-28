@@ -19,6 +19,8 @@ The shop is the original Kladi site, from the `src` folder of the Kladi 2.0 repo
 - Frosted light header, dark grey footer, dark fades over shop photos.
 - Glass (`glass`, `glass-light`, `glass-clear`) goes on the header, sheets, pop-ups, and things that sit on a photo. Not on plain pages.
 - Icons come from `src/components/icons.tsx` (Font Awesome through react-icons, as on the original). Counts sit in a small round badge, never in brackets.
+- Admin charts (`src/components/admin/charts.tsx` and `figures.tsx`): the owner does not want one kind of bar for everything, so pick the form that fits the question. Sales are gold, profit is green, buying cost is grey, and a category keeps its colour. The `chart-` colours were checked for colour blindness in their order, on the grey. Put names and amounts next to the marks.
+- A buying cost can be an estimate (`costEstimated`). Always say so where it shows.
 - Product photos are shown whole in a square.
 - Different from the original on purpose: pale buttons are darker so their white text can be read, tap targets are at least 44px, and phones get a menu button because the links did not fit.
 - The original's customer quotes, sales figures and team profiles are samples, so they are not in the shop. Do not add them unless the owner says they are real.

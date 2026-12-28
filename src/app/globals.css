@@ -22,6 +22,20 @@
   --color-indigo-dark: #4338ca;
   --color-red: #b71f1f;
   --color-red-soft: #f6dfe0;
+  /* Charts: checked for colour blindness in this order, on the grey. Green is always profit or M-Pesa, gold is sales or cash. */
+  --color-chart-1: #157f3f;
+  --color-chart-2: #d18b00;
+  --color-chart-3: #5b52ea;
+  --color-chart-4: #e0673a;
+  --color-chart-5: #0e96aa;
+  --color-chart-6: #a83279;
+  --color-chart-7: #7d8c00;
+  --color-chart-rest: #858b95;
+  /* More orders, darker green. */
+  --color-heat-1: #74b38a;
+  --color-heat-2: #4a9a69;
+  --color-heat-3: #1f7f49;
+  --color-heat-4: #0a5228;
   --radius-*: initial;
   --radius-sm: 5px;
   --radius-md: 12px;

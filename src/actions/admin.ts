@@ -1,6 +1,6 @@
 "use server";
 
-import { and, eq, isNull, sql } from "drizzle-orm";
+import { and, eq, isNull, or, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import sharp from "sharp";
@@ -43,9 +43,9 @@ async function changeStock(tx: Tx, variantId: number, delta: number, reason: str
   await tx.insert(stockMovements).values({ variantId, delta, reason, userId });
 }
 
-/** Sales made before the buying cost was known get it now. Sales that already have a cost keep it. */
+/** Sales made before the buying cost was known, or with an estimate, get the real one now. Sales with a real cost keep it. */
 async function fillPastCosts(tx: Tx, productId: number, cost: number | null) {
-  if (cost !== null) await tx.update(orderItems).set({ cost }).where(and(eq(orderItems.productId, productId), isNull(orderItems.cost)));
+  if (cost !== null) await tx.update(orderItems).set({ cost, costEstimated: false }).where(and(eq(orderItems.productId, productId), or(isNull(orderItems.cost), orderItems.costEstimated)));
 }
 
 const variantInput = z.array(z.object({
@@ -90,8 +90,11 @@ export async function saveProduct(_: FormState, form: FormData): Promise<FormSta
       let target = productId;
       if (target) {
         // The address stays the same when the name changes, so links and search results keep working.
-        await tx.update(products).set(values).where(eq(products.id, target));
-        await fillPastCosts(tx, target, input.cost);
+        const [before] = await tx.select({ cost: products.cost, costEstimated: products.costEstimated }).from(products).where(eq(products.id, target)).for("update");
+        // An estimate that was left as it is stays an estimate. The list of products has a button that confirms it.
+        const costEstimated = Boolean(before?.costEstimated) && before.cost === input.cost;
+        await tx.update(products).set({ ...values, costEstimated }).where(eq(products.id, target));
+        if (!costEstimated) await fillPastCosts(tx, target, input.cost);
       } else {
         const base = slugify(input.name) || "item";
         const [clash] = await tx.select({ id: products.id }).from(products).where(eq(products.slug, base));
@@ -164,7 +167,7 @@ export async function saveCost(_: FormState, form: FormData): Promise<FormState>
   return attempt(async () => {
     const input = read(z.object({ productId: id, cost: optionalInt }), form);
     const name = await db.transaction(async (tx) => {
-      const [row] = await tx.update(products).set({ cost: input.cost }).where(eq(products.id, input.productId)).returning({ name: products.name });
+      const [row] = await tx.update(products).set({ cost: input.cost, costEstimated: false }).where(eq(products.id, input.productId)).returning({ name: products.name });
       if (!row) throw new UserError("That product does not exist.");
       await fillPastCosts(tx, input.productId, input.cost);
       return row.name;

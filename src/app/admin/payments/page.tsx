@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { methodColours } from "@/components/admin/chart-colours";
+import { SplitBar } from "@/components/admin/figures";
 import { formatDate, money, orderNumber, paymentNames } from "@/lib/format";
 import { listPayments, type PaymentFilter } from "@/lib/payment-list";
 import { requireAdmin } from "@/lib/session";
@@ -40,8 +42,9 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
       <dl className="mt-5 grid gap-4 sm:grid-cols-3">
         <div className="panel"><dt className="text-muted">Received</dt><dd className="mt-1 text-3xl font-bold">{money(r.received)}</dd><dd className="mt-1 text-sm text-muted">{r.count} {r.count === 1 ? "payment" : "payments"}</dd></div>
         <div className="panel"><dt className="text-muted">Given back</dt><dd className="mt-1 text-3xl font-bold">{money(r.returned)}</dd></div>
-        <div className="panel"><dt className="text-muted">Kept</dt><dd className="mt-1 text-3xl font-bold">{money(r.received - r.returned)}</dd>{r.methods.length > 1 ? <dd className="mt-1 text-sm text-muted">{r.methods.map((m) => `${paymentNames[m.provider]} ${money(m.received - m.returned)}`).join(", ")}</dd> : null}</div>
+        <div className="panel"><dt className="text-muted">Kept</dt><dd className="mt-1 text-3xl font-bold">{money(r.received - r.returned)}</dd></div>
       </dl>
+      {r.methods.length > 1 ? <section className="panel mt-4"><h2>How people paid</h2><SplitBar format={money} parts={methodColours.map((c) => { const m = r.methods.find((x) => x.provider === c.id); return { ...c, name: paymentNames[c.id], value: m ? m.received - m.returned : 0 }; })} /></section> : null}
       <div className="panel mt-5 overflow-x-auto !p-0">
         <table className="table"><thead><tr><th>When</th><th>Order</th><th>Customer</th><th>How</th><th>Where</th><th>Result</th><th>Receipt</th><th>Amount</th></tr></thead>
           <tbody>{r.list.map((p) => (
