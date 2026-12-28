@@ -152,26 +152,9 @@ const listProducts = (where: SQL | undefined, order: SQL[], limit: number) =>
   db.select(cardFields).from(products).where(and(eq(products.active, true), sql`${inStock} > 0`, where))
     .orderBy(...order, desc(products.id)).limit(limit) as Promise<ProductCard[]>;
 
-/** Everything that can be bought now, with the featured pieces first. */
-export const everythingInStock = () => newArrivals(PAGE_SIZE);
 export const newArrivals = (limit: number) => listProducts(undefined, [desc(products.featured), desc(products.createdAt)], limit);
 
-/** Pieces added in the last seven days that can still be bought. */
-export async function newThisWeek(limit: number) {
-  const recent = sql`${products.createdAt} > now() - interval '7 days'`;
-  const [items, [{ total }]] = await Promise.all([
-    listProducts(recent, [desc(products.createdAt)], limit),
-    db.select({ total: sql<number>`count(*)`.mapWith(Number) }).from(products).where(and(eq(products.active, true), sql`${inStock} > 0`, recent)),
-  ]);
-  return { items, total };
-}
-export const saleProducts = (limit: number) => listProducts(onSale, [desc(sql`${products.compareAtPrice} - ${products.price}`)], limit);
 export const productsByIds = (ids: number[]) => (ids.length ? listProducts(inArray(products.id, ids), [], 24) : Promise.resolve([]));
-
-export async function lowestPrice() {
-  const [row] = await db.select({ price: sql<number | null>`min(${products.price})` }).from(products).where(eq(products.active, true));
-  return row.price;
-}
 
 export const getProduct = cache(async (slug: string) => {
   const [row] = await db.select({ product: products, category: categories }).from(products)

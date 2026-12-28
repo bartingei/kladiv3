@@ -32,7 +32,7 @@ export default async function CheckoutPage() {
         }}
       />
       <p className="mt-6 flex flex-wrap items-center justify-between gap-3">
-        <Link className="link inline-flex min-h-11 items-center gap-2" href="/shop"><LeftIcon size={12} /> Go back and continue shopping</Link>
+        <Link className="link inline-flex min-h-11 items-center gap-2" href="/#items"><LeftIcon size={12} /> Go back and continue shopping</Link>
         {user ? null : <span>Have an account? <Link className="link" href="/login?next=/checkout">Login</Link>. You can also order without one.</span>}
       </p>
     </div>

@@ -41,11 +41,11 @@ export default async function CartPage() {
               <dt className="text-lg font-bold">Total before delivery</dt><dd className="text-lg font-bold">{money(cart.total)}</dd>
             </dl>
             {cart.hasStockProblem || cart.promoProblem ? <p className="mt-5 rounded-sm bg-red-soft px-3 py-2 text-red">Fix the problems shown in red to check out.</p> : <Link href="/checkout" className="btn btn-buy mt-5 w-full">Check out</Link>}
-            <Link href="/shop" className="btn btn-line mt-3 w-full">Continue shopping</Link>
+            <Link href="/#items" className="btn btn-line mt-3 w-full">Continue shopping</Link>
             <p className="mt-3 text-sm text-muted">Pieces are held for you once you place the order, not while they sit in the cart.</p>
           </aside>
         </div>
-      ) : <div className="panel p-12 text-center"><p className="text-lg">There is nothing in it yet.</p><Link href="/shop" className="btn btn-line mt-5">Start shopping</Link></div>}
+      ) : <div className="panel p-12 text-center"><p className="text-lg">There is nothing in it yet.</p><Link href="/#items" className="btn btn-line mt-5">Start shopping</Link></div>}
       </div>
       {suggestions.length ? <section className="mt-16" aria-labelledby="more"><Slider label="more pieces" heading={<h2 id="more">{cart.items.length ? "Goes well with your cart" : "New in"}</h2>}><ProductGrid products={suggestions} row /></Slider></section> : null}
     </div>

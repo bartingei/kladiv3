@@ -18,7 +18,7 @@ export function Card({ product: p, wished, lines, eager, row }: { product: Produ
   const photo = photoFor(p, colour);
   const href = `/product/${p.slug}${colour ? `?colour=${encodeURIComponent(colour)}` : ""}`;
   return (
-    <li data-for={p.department === "unisex" ? "women men" : p.department} className={`card relative ${row ? "w-60 shrink-0 snap-start" : ""}`}>
+    <li className={`card relative ${row ? "w-60 shrink-0 snap-start" : ""}`}>
       <div className={row ? "p-3" : "p-2 sm:p-3"}>
         <div className="well">
           {photo ? <Image src={photo} alt="" fill sizes="(min-width: 640px) 280px, 50vw" loading={eager ? "eager" : "lazy"} className={`object-contain ${p.stock ? "" : "opacity-40 grayscale"}`} /> : null}

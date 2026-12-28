@@ -9,10 +9,11 @@ import { ActionForm } from "./form";
 import { HeaderSheet } from "./header-parts";
 import { DropDown, MegaMenu } from "./hover-menu";
 import {
-  AdminIcon, BagIcon, CartIcon, DownIcon, DressIcon, FacebookIcon, HeartIcon, HelpIcon, HomeIcon, InstagramIcon, JacketIcon, KidsIcon, LinkedInIcon, MailIcon, MastercardIcon, MenIcon, MenuIcon, OrdersIcon, SearchIcon,
+  AdminIcon, BagIcon, CartIcon, DownIcon, DressIcon, FacebookIcon, HeartIcon, HelpIcon, InstagramIcon, JacketIcon, KidsIcon, LinkedInIcon, MailIcon, MastercardIcon, MenIcon, MenuIcon, OrdersIcon, SearchIcon,
   SetsIcon, ShirtIcon, ShoesIcon, StoreIcon, TagIcon, TikTokIcon, TrousersIcon, TruckIcon, UserIcon, VisaIcon, WhatsAppIcon, WomenIcon, XIcon, YouTubeIcon,
 } from "./icons";
 import { Logo } from "./logo";
+import { LogoLink } from "./logo-link";
 import { SearchForm } from "./search-form";
 
 type Categories = Awaited<ReturnType<typeof getCategories>>;
@@ -20,7 +21,7 @@ const groupIcons: Record<string, ReactNode> = {
   women: <WomenIcon />, men: <MenIcon />, kids: <KidsIcon />, jackets: <JacketIcon />, tops: <ShirtIcon />, trousers: <TrousersIcon />, "dresses-and-skirts": <DressIcon />, shoes: <ShoesIcon />,
   "bags-and-accessories": <BagIcon />, sets: <SetsIcon />, sale: <TagIcon />, other: <TagIcon />,
 };
-const iconLink = "relative grid size-11 place-items-center text-xl hover:text-gold-dark";
+const iconLink = "relative grid size-11 place-items-center text-xl hover:text-white";
 
 export function Header({ menu, cartCount, signedIn, isAdmin }: { menu: MenuGroup[]; cartCount: number; signedIn: boolean; isAdmin: boolean }) {
   const chat = whatsappLink(`Hello ${shop.name}, I have a question.`);
@@ -39,9 +40,9 @@ export function Header({ menu, cartCount, signedIn, isAdmin }: { menu: MenuGroup
   return (
     <header className="contents">
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:bg-white focus:p-3 focus:text-ink">Skip to content</a>
-      <div className="glass-light sticky top-0 z-30">
+      <div className="glass-dark sticky top-0 z-30 text-gold">
         <div className="mx-auto flex h-16 max-w-[80rem] items-center gap-3 pl-5 pr-2 lg:gap-8 lg:px-5">
-          <Link href="/" className="mr-auto shrink-0 text-ink lg:mr-0"><Logo className="h-9 lg:h-11" /></Link>
+          <LogoLink className="mr-auto shrink-0 lg:mr-0"><Logo className="h-9 lg:h-11" hanger="text-white" /></LogoLink>
           <div className="hidden min-w-0 flex-1 lg:block"><SearchForm label="Search" /></div>
           <div className="flex items-center lg:gap-3">
             <div className="hidden items-center gap-3 lg:flex">
@@ -50,7 +51,7 @@ export function Header({ menu, cartCount, signedIn, isAdmin }: { menu: MenuGroup
             </div>
             <div className="lg:hidden"><HeaderSheet label="Search" icon={<SearchIcon />} className={iconLink}><div className="on-dark px-5 pb-5"><SearchForm autoFocus /></div></HeaderSheet></div>
             <Link href={account[0].href} className={`${iconLink} lg:hidden`} aria-label={account[0].label}><UserIcon /></Link>
-            <Link href="/cart" className="flex min-h-11 items-center gap-2 px-2 font-bold hover:text-gold-dark" aria-label={cartLabel}>
+            <Link href="/cart" className="flex min-h-11 items-center gap-2 px-2 font-bold hover:text-white" aria-label={cartLabel}>
               <span className="relative text-2xl">
                 <CartIcon />
                 {cartCount ? <span className="absolute -right-2.5 -top-2.5 grid h-5 min-w-5 place-items-center rounded-full bg-red px-1 text-xs font-bold leading-none text-white">{cartCount > 99 ? "99+" : cartCount}</span> : null}
@@ -60,8 +61,7 @@ export function Header({ menu, cartCount, signedIn, isAdmin }: { menu: MenuGroup
             <div className="lg:hidden">
               <HeaderSheet label="Menu" icon={<MenuIcon />} className={iconLink}>
                 <nav aria-label="Menu" className="px-5 pb-6">
-                  <Link href="/" className={row}><HomeIcon />Home</Link>
-                  <Link href="/shop" className={row}><StoreIcon />Everything in the shop</Link>
+                  <Link href="/#items" className={row}><StoreIcon />All items</Link>
                   {menu.map((g) => (
                     <details key={g.id} name="menu" className="group border-t border-white/15">
                       <summary className="flex min-h-12 list-none items-center gap-3 font-bold [&::-webkit-details-marker]:hidden">{groupIcons[g.id] ?? groupIcons.other}{g.label}<DownIcon size={12} className="ml-auto transition-transform group-open:rotate-180" /></summary>

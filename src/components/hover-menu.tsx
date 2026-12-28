@@ -23,17 +23,17 @@ const isMouse = (e: { pointerType: string }) => e.pointerType === "mouse";
 export function DropDown({ label, icon, links, children }: { label: string; icon: ReactNode; links: { label: string; href: string; icon: ReactNode; external?: boolean }[]; children?: ReactNode }) {
   const menu = useHover<true>();
   const button = useRef<HTMLButtonElement>(null);
-  const item = "flex min-h-11 items-center gap-3 rounded-md px-3 hover:text-gold-dark hover:shadow-pressed";
+  const item = "flex min-h-11 items-center gap-3 rounded-md px-3 hover:text-gold-dark hover:bg-ground";
   return (
     <div className="relative" onPointerEnter={(e) => { if (isMouse(e)) menu.enter(true); }} onPointerLeave={(e) => { if (isMouse(e)) menu.leave(); }}
       onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) menu.now(null); }}
       onKeyDown={(e) => { if (e.key === "Escape" && menu.open) { menu.now(null); button.current?.focus(); } }}>
-      <button ref={button} type="button" aria-expanded={!!menu.open} className="flex min-h-11 items-center gap-2 px-2 font-bold hover:text-gold-dark aria-expanded:text-gold-dark"
+      <button ref={button} type="button" aria-expanded={!!menu.open} className="flex min-h-11 items-center gap-2 px-2 font-bold hover:text-white aria-expanded:text-white"
         onClick={(e) => menu.now((e.nativeEvent as PointerEvent).pointerType === "mouse" || !menu.open ? true : null)}>
         <span className="text-xl">{icon}</span>{label}<DownIcon size={11} className={`transition-transform ${menu.open ? "rotate-180" : ""}`} />
       </button>
       {menu.open ? (
-        <div className="absolute right-0 top-full w-60 rounded-lg bg-ground p-2 shadow-float" onClick={(e) => { if ((e.target as Element).closest("a")) menu.now(null); }}>
+        <div className="absolute right-0 top-full w-60 rounded-lg bg-white p-2 text-ink shadow-lift" onClick={(e) => { if ((e.target as Element).closest("a")) menu.now(null); }}>
           <ul>{links.map((l) => <li key={l.href}>{l.external ? <a href={l.href} target="_blank" rel="noopener" className={item}>{l.icon}{l.label}</a> : <Link href={l.href} className={item}>{l.icon}{l.label}</Link>}</li>)}</ul>
           {children}
         </div>
@@ -65,7 +65,7 @@ export function MegaMenu({ groups, icons }: { groups: MenuGroup[]; icons: Record
   };
   const arrow = "knob absolute top-1/2 z-10 size-9! -translate-y-1/2 rounded-full";
   return (
-    <nav aria-label="Departments" className="relative z-20 hidden bg-ground lg:block" onKeyDown={onKeyDown}
+    <nav aria-label="Departments" className="relative z-20 hidden bg-dark text-gold lg:block" onKeyDown={onKeyDown}
       onBlur={(e) => { if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) menu.now(null); }}
       onPointerLeave={(e) => { if (isMouse(e)) menu.leave(); }}>
       <div className="relative mx-auto max-w-[80rem] px-5">
@@ -73,7 +73,7 @@ export function MegaMenu({ groups, icons }: { groups: MenuGroup[]; icons: Record
         <ul ref={row} className="flex justify-start gap-1 overflow-x-auto [scrollbar-width:none] xl:justify-between">
           {groups.map((g) => (
             <li key={g.id} className="relative flex shrink-0 items-center" onPointerEnter={(e) => { if (isMouse(e)) { if (g.sections.length) menu.enter(g.id); else menu.leave(); } }}>
-              <Link href={g.href} onClick={() => menu.now(null)} className={`flex h-12 items-center gap-2 border-b-2 px-2 text-[0.9375rem] hover:text-gold-dark ${g.id === menu.open ? "border-gold-dark font-bold text-gold-dark" : "border-transparent"}`}><span className="text-lg">{icons[g.id] ?? icons.other}</span>{g.label}</Link>
+              <Link href={g.href} onClick={() => menu.now(null)} className={`flex h-12 items-center gap-2 border-b-2 px-2 text-[0.9375rem] hover:text-white ${g.id === menu.open ? "border-gold font-bold text-white" : "border-transparent"}`}><span className="text-lg">{icons[g.id] ?? icons.other}</span>{g.label}</Link>
               {g.sections.length ? (
                 <button ref={(el) => { if (el) toggles.current.set(g.id, el); }} type="button" aria-expanded={g.id === menu.open} aria-controls="mega-panel" aria-label={`Show the list for ${g.label}`}
                   className="sr-only focus-visible:not-sr-only focus-visible:grid focus-visible:size-8 focus-visible:place-items-center"
@@ -84,7 +84,7 @@ export function MegaMenu({ groups, icons }: { groups: MenuGroup[]; icons: Record
         </ul>
         {ends.end ? null : <button type="button" tabIndex={-1} aria-label="More departments" className={`${arrow} right-1`} onClick={() => row.current?.scrollBy({ left: 300, behavior: "smooth" })}><RightIcon size={12} /></button>}
       </div>
-      <div id="mega-panel" ref={panel} hidden={!current} className="absolute inset-x-0 top-full max-h-[70dvh] overflow-y-auto border-t border-line bg-ground shadow-[0_16px_24px_rgba(0,0,0,.25)]"
+      <div id="mega-panel" ref={panel} hidden={!current} className="absolute inset-x-0 top-full max-h-[70dvh] overflow-y-auto border-t border-line bg-white text-ink shadow-[0_16px_24px_rgba(0,0,0,.25)]"
         onPointerEnter={(e) => { if (isMouse(e)) menu.stay(); }} onClick={(e) => { if ((e.target as Element).closest("a")) menu.now(null); }}>
         {current ? (
           <div className="wrap grid gap-x-10 gap-y-6 py-6" style={{ gridTemplateColumns: `repeat(${current.sections.length}, minmax(0, 1fr))` }}>
