@@ -1,0 +1,36 @@
+import { desc, eq } from "drizzle-orm";
+import type { Metadata } from "next";
+import Link from "next/link";
+import { signOut } from "@/actions/auth";
+import { db } from "@/db";
+import { orders } from "@/db/schema";
+import { formatDate, money, orderNumber } from "@/lib/format";
+import { statusLabels } from "@/lib/orders";
+import { requireUser } from "@/lib/session";
+
+export const metadata: Metadata = { title: "Your account", robots: { index: false } };
+
+export default async function AccountPage() {
+  const user = await requireUser();
+  const mine = await db.select().from(orders).where(eq(orders.userId, user.id)).orderBy(desc(orders.createdAt)).limit(100);
+  return (
+    <div className="wrap max-w-4xl py-8">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div><h1 className="text-5xl">Hello, {user.name.split(" ")[0]}</h1><p className="mt-2 text-muted">{user.email}</p></div>
+        <div className="flex gap-3"><Link className="btn btn-line" href="/wishlist">Wish list</Link><form action={signOut}><button className="btn btn-line">Sign out</button></form></div>
+      </div>
+      <h2 className="mt-10 text-3xl">Your orders</h2>
+      {mine.length ? (
+        <ul className="mt-3">
+          {mine.map((o) => (
+            <li key={o.id} className="relative grid grid-cols-[1fr_auto] items-center gap-x-4 border-b border-line py-4 hover:bg-white">
+              <Link className="text-lg font-bold after:absolute after:inset-0" href={`/orders/${o.token}`}>{orderNumber(o.number)}</Link>
+              <span className="font-bold tabular-nums">{money(o.total)}</span>
+              <span className="text-sm text-muted">{formatDate(o.createdAt)}</span><span className="text-sm">{statusLabels[o.status]}</span>
+            </li>
+          ))}
+        </ul>
+      ) : <p className="mt-3">You have not ordered anything yet. <Link className="link" href="/shop">See what is new</Link></p>}
+    </div>
+  );
+}

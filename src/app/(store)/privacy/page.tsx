@@ -1,0 +1,28 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { shop } from "@/config/shop";
+
+export const metadata: Metadata = { title: "Privacy notice", alternates: { canonical: "/privacy" } };
+
+export default function PrivacyPage() {
+  return (
+    <div className="wrap py-10">
+      <div className="prose">
+        <h1 className="text-5xl">Privacy notice</h1>
+        <h2>What {shop.name} keeps, and why</h2>
+        <ul>
+          <li><strong>Orders</strong>: your name, phone, email, address and what you bought, so we can deliver it and answer questions.</li>
+          <li><strong>Accounts</strong>: your name, email, wish list, and a scrambled form of your password that we cannot read. We also keep the internet address and browser of each sign-in, for security.</li>
+          <li><strong>Newsletter</strong>: your email, once you confirm it. Every email has a link to stop.</li>
+          <li><strong>Messages and reviews</strong>: what you write. Reviews show your first name.</li>
+        </ul>
+        <h2>Who else is involved</h2>
+        <p>Safaricom handles M-Pesa payments and Paystack handles card payments. Resend delivers our emails. Our hosting providers store the data. Couriers get the name, phone and address for a delivery. We do not sell your details.</p>
+        <h2>Cookies</h2>
+        <p>We use cookies to remember your cart, keep you signed in, and remember up to eight pieces you looked at, so the home page can suggest similar ones. There are no advertising cookies.</p>
+        <h2>Your choices</h2>
+        <p>Under Kenya&apos;s Data Protection Act you can ask to see, correct or delete your details. <Link className="link" href="/contact">Contact us</Link> and we will do it, except for records we must keep by law.</p>
+      </div>
+    </div>
+  );
+}

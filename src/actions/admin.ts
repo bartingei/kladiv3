@@ -1,0 +1,254 @@
+"use server";
+
+import { and, eq, sql } from "drizzle-orm";
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import sharp from "sharp";
+import { z } from "zod";
+import { conditions, departments, type Condition, type Department } from "@/config/shop";
+import { db, type Tx } from "@/db";
+import {
+  banners, categories, media, messages, orders, products, promotions, reviews, stockMovements, variants,
+} from "@/db/schema";
+import { recalculateRating } from "@/lib/catalogue";
+import { attempt, UserError, type FormState } from "@/lib/errors";
+import { slugify } from "@/lib/format";
+import { changeOrderStatus, sendConfirmation, statusLabels, type OrderStatus } from "@/lib/orders";
+import { normaliseCode } from "@/lib/promotions";
+import { audit, requireAdmin } from "@/lib/session";
+
+const id = z.coerce.number().int().positive();
+const keys = <T extends string>(o: Record<T, unknown>) => Object.keys(o) as [T, ...T[]];
+const optionalInt = z.union([z.literal("").transform(() => null), z.coerce.number().int().min(0)]).nullish().transform((v) => v ?? null);
+/** Date boxes hold Nairobi time. */
+const localDate = z.string().optional().transform((v) => (v ? new Date(`${v}:00+03:00`) : null))
+  .refine((d) => !d || !Number.isNaN(d.getTime()), "That date is not valid.");
+const link = z.string().trim().max(300).refine((v) => !v || /^(\/(?!\/)|https:\/\/)/.test(v), "Links start with / or https://");
+
+function read<T extends z.ZodType>(schema: T, form: FormData): z.infer<T> {
+  const parsed = schema.safeParse(Object.fromEntries(form));
+  if (!parsed.success) throw new UserError(parsed.error.issues[0].message);
+  return parsed.data;
+}
+
+/* ---------- Products and stock ---------- */
+
+async function changeStock(tx: Tx, variantId: number, delta: number, reason: string, userId: string) {
+  if (!delta) return;
+  const [row] = await tx.update(variants).set({ stock: sql`${variants.stock} + ${delta}` })
+    .where(and(eq(variants.id, variantId), sql`${variants.stock} + ${delta} >= 0`)).returning({ id: variants.id });
+  if (!row) throw new UserError("Some of that stock was sold while you were editing. Reload the page and try again.");
+  await tx.insert(stockMovements).values({ variantId, delta, reason, userId });
+}
+
+const variantInput = z.array(z.object({
+  id: z.number().int().positive().nullable(),
+  size: z.string().trim().min(1, "Every option needs a size. Use \"One size\" if it has none.").max(30),
+  colour: z.string().trim().max(30),
+  stock: z.number({ error: "Stock must be a number." }).int().min(0).max(100_000),
+  /** The stock shown when the page was opened, so sales made since then are kept. */
+  was: z.number().int(),
+})).min(1, "Add at least one size.").max(60);
+
+const productInput = z.object({
+  id: optionalInt,
+  name: z.string().trim().min(2, "Type a product name.").max(120),
+  description: z.string().trim().max(4000),
+  brand: z.string().trim().max(60),
+  categoryId: id,
+  department: z.enum(keys<Department>(departments)),
+  condition: z.enum(keys<Condition>(conditions)),
+  price: z.coerce.number({ error: "Type a price." }).int().min(1, "Type a price.").max(10_000_000),
+  compareAtPrice: optionalInt,
+  images: z.string().transform((v) => JSON.parse(v)).pipe(z.array(z.string().regex(/^\/(media|images)\/[\w\-./]+$/)).max(8)),
+  variants: z.string().transform((v) => JSON.parse(v)).pipe(variantInput),
+  active: z.literal("on").optional(),
+  featured: z.literal("on").optional(),
+});
+
+export async function saveProduct(_: FormState, form: FormData): Promise<FormState> {
+  const admin = await requireAdmin();
+  const result = await attempt(async () => {
+    const { id: productId, variants: options, ...input } = read(productInput, form);
+    if (input.compareAtPrice !== null && input.compareAtPrice <= input.price) throw new UserError("The old price must be higher than the price. Leave it empty if there is no sale.");
+    const optionKeys = options.map((o) => `${o.size}|${o.colour}`.toLowerCase());
+    if (new Set(optionKeys).size !== options.length) throw new UserError("Two options have the same size and colour.");
+    const values = { ...input, brand: input.brand || null, active: input.active === "on", featured: input.featured === "on", updatedAt: new Date() };
+
+    await db.transaction(async (tx) => {
+      let target = productId;
+      if (target) {
+        // The address stays the same when the name changes, so links and search results keep working.
+        await tx.update(products).set(values).where(eq(products.id, target));
+      } else {
+        const base = slugify(input.name) || "item";
+        const [clash] = await tx.select({ id: products.id }).from(products).where(eq(products.slug, base));
+        const [created] = await tx.insert(products).values({ ...values, slug: clash ? `${base}-${Date.now().toString(36)}` : base }).returning({ id: products.id });
+        target = created.id;
+      }
+      const existing = await tx.select().from(variants).where(eq(variants.productId, target));
+      const kept = new Set<number>();
+      // Move options out of the way first, so two of them can swap names without clashing.
+      for (const v of existing) await tx.update(variants).set({ archived: true, size: sql`${variants.size} || ' #' || ${variants.id}` }).where(eq(variants.id, v.id));
+      for (const option of options) {
+        const old = existing.find((v) => v.id === option.id)
+          ?? existing.find((v) => !options.some((o) => o.id === v.id) && v.size === option.size && v.colour === option.colour);
+        if (old && !kept.has(old.id)) {
+          kept.add(old.id);
+          await tx.update(variants).set({ size: option.size, colour: option.colour, archived: false }).where(eq(variants.id, old.id));
+          await changeStock(tx, old.id, option.stock - (option.id ? option.was : old.stock), "Edited in product page", admin.id);
+        } else {
+          const [fresh] = await tx.insert(variants).values({
+            productId: target, size: option.size, colour: option.colour, stock: 0,
+            sku: `P${target}-${slugify(`${option.size} ${option.colour}`)}-${Math.random().toString(36).slice(2, 6)}`.toUpperCase(),
+          }).returning({ id: variants.id });
+          await changeStock(tx, fresh.id, option.stock, "First stock", admin.id);
+        }
+      }
+      for (const v of existing) {
+        const nameTaken = options.some((o) => o.size === v.size && o.colour === v.colour);
+        if (!kept.has(v.id) && !nameTaken) await tx.update(variants).set({ size: v.size }).where(eq(variants.id, v.id));
+      }
+    });
+    await audit(admin.id, productId ? "Edited product" : "Added product", input.name);
+    revalidatePath("/", "layout");
+  });
+  if (result.ok) redirect("/admin/products?saved=1");
+  return result;
+}
+
+export async function uploadImage(form: FormData): Promise<{ url?: string; error?: string }> {
+  await requireAdmin();
+  const file = form.get("file");
+  if (!(file instanceof File) || !file.size) return { error: "Choose a photo." };
+  if (file.size > 4_000_000) return { error: "That photo is too large." };
+  try {
+    // Re-encoding also removes hidden data such as the place where the photo was taken.
+    const data = await sharp(Buffer.from(await file.arrayBuffer()), { limitInputPixels: 50_000_000 })
+      .rotate().resize(1400, 1400, { fit: "inside", withoutEnlargement: true }).webp({ quality: 82 }).toBuffer();
+    const [row] = await db.insert(media).values({ data }).returning({ id: media.id });
+    return { url: `/media/${row.id}` };
+  } catch {
+    return { error: "That file could not be read as a photo. Use JPG, PNG or WebP." };
+  }
+}
+
+export async function adjustStock(_: FormState, form: FormData): Promise<FormState> {
+  const admin = await requireAdmin();
+  return attempt(async () => {
+    const input = read(z.object({
+      variantId: id, was: z.coerce.number().int(), stock: z.coerce.number({ error: "Type a number." }).int().min(0, "Stock cannot be below 0.").max(100_000),
+      reason: z.string().trim().max(100),
+    }), form);
+    await db.transaction((tx) => changeStock(tx, input.variantId, input.stock - input.was, input.reason || "Stock count", admin.id));
+    await audit(admin.id, "Changed stock", `Option ${input.variantId}: ${input.was} to ${input.stock}`);
+    revalidatePath("/admin/inventory");
+    return { ok: true, message: "Saved" };
+  });
+}
+
+export async function addCategory(_: FormState, form: FormData): Promise<FormState> {
+  const admin = await requireAdmin();
+  return attempt(async () => {
+    const { name } = read(z.object({ name: z.string().trim().min(2, "Type a name.").max(40) }), form);
+    const [row] = await db.insert(categories).values({ name, slug: slugify(name), position: 99 }).onConflictDoNothing().returning();
+    if (!row) throw new UserError("That category already exists.");
+    await audit(admin.id, "Added category", name);
+    revalidatePath("/", "layout");
+    return { ok: true, message: `${name} added.` };
+  });
+}
+
+/* ---------- Orders ---------- */
+
+export async function updateOrder(_: FormState, form: FormData): Promise<FormState> {
+  const admin = await requireAdmin();
+  return attempt(async () => {
+    const input = read(z.object({
+      orderId: z.uuid(), status: z.enum(keys<OrderStatus>(statusLabels)),
+      courier: z.string().trim().max(60).optional(), trackingNumber: z.string().trim().max(60).optional(),
+    }), form);
+    await changeOrderStatus(input.orderId, input.status, admin.id, input);
+    await audit(admin.id, `Order set to ${statusLabels[input.status]}`, input.orderId);
+    revalidatePath("/admin", "layout");
+    return { ok: true, message: `Order is now "${statusLabels[input.status]}".` };
+  });
+}
+
+export async function resendConfirmation(_: FormState, form: FormData): Promise<FormState> {
+  const admin = await requireAdmin();
+  return attempt(async () => {
+    const orderId = z.uuid().parse(form.get("orderId"));
+    await db.update(orders).set({ confirmationSentAt: null }).where(eq(orders.id, orderId));
+    if (!(await sendConfirmation(orderId))) throw new UserError("The email was not sent. Check the email settings.");
+    await audit(admin.id, "Sent confirmation again", orderId);
+    revalidatePath(`/admin/orders/${orderId}`);
+    return { ok: true, message: "Email sent." };
+  });
+}
+
+export async function markRefunded(form: FormData) {
+  const admin = await requireAdmin();
+  const orderId = z.uuid().parse(form.get("orderId"));
+  await db.update(orders).set({ refundDue: false }).where(eq(orders.id, orderId));
+  await audit(admin.id, "Marked as refunded", orderId);
+  revalidatePath("/admin", "layout");
+}
+
+/* ---------- Promotions and banners ---------- */
+
+export async function savePromotion(_: FormState, form: FormData): Promise<FormState> {
+  const admin = await requireAdmin();
+  return attempt(async () => {
+    const input = read(z.object({
+      code: z.string().transform(normaliseCode).pipe(z.string().regex(/^[A-Z0-9-]{3,30}$/, "Codes use 3 to 30 letters, numbers or dashes.")),
+      type: z.enum(["percent", "fixed", "free_delivery"]),
+      value: optionalInt, minSubtotal: optionalInt, maxUses: optionalInt, startsAt: localDate, endsAt: localDate,
+    }), form);
+    if (input.type === "percent" && !(input.value && input.value <= 100)) throw new UserError("The percentage must be from 1 to 100.");
+    if (input.type === "fixed" && !input.value) throw new UserError("Type how many shillings to take off.");
+    const [row] = await db.insert(promotions).values({ ...input, value: input.value ?? 0, minSubtotal: input.minSubtotal ?? 0, maxUses: input.maxUses || null }).onConflictDoNothing().returning();
+    if (!row) throw new UserError("That code already exists.");
+    await audit(admin.id, "Added discount code", input.code);
+    revalidatePath("/admin/promotions");
+    return { ok: true, message: `${input.code} is ready to use.` };
+  });
+}
+
+export async function saveBanner(_: FormState, form: FormData): Promise<FormState> {
+  const admin = await requireAdmin();
+  return attempt(async () => {
+    const input = read(z.object({
+      kind: z.enum(["bar", "popup"]), title: z.string().trim().min(2, "Type the main line.").max(120), body: z.string().trim().max(400),
+      linkLabel: z.string().trim().max(40), linkHref: link, collectEmail: z.literal("on").optional(), startsAt: localDate, endsAt: localDate,
+    }), form);
+    await db.insert(banners).values({ ...input, linkLabel: input.linkLabel || null, linkHref: input.linkHref || null, collectEmail: input.collectEmail === "on" });
+    await audit(admin.id, "Added banner", input.title);
+    revalidatePath("/", "layout");
+    return { ok: true, message: "Saved. It is live now, or from its start date." };
+  });
+}
+
+export async function setActive(kind: "promotion" | "banner", rowId: number, active: boolean) {
+  const admin = await requireAdmin();
+  const table = kind === "promotion" ? promotions : banners;
+  await db.update(table).set({ active: z.boolean().parse(active) }).where(eq(table.id, id.parse(rowId)));
+  await audit(admin.id, `${active ? "Turned on" : "Turned off"} ${kind}`, String(rowId));
+  revalidatePath("/", "layout");
+}
+
+/* ---------- Reviews and messages ---------- */
+
+export async function moderateReview(reviewId: number, status: "published" | "hidden") {
+  const admin = await requireAdmin();
+  const [row] = await db.update(reviews).set({ status: z.enum(["published", "hidden"]).parse(status) }).where(eq(reviews.id, id.parse(reviewId))).returning();
+  if (row) await recalculateRating(row.productId);
+  await audit(admin.id, `Review ${status}`, String(reviewId));
+  revalidatePath("/", "layout");
+}
+
+export async function setHandled(messageId: number, handled: boolean) {
+  await requireAdmin();
+  await db.update(messages).set({ handled: z.boolean().parse(handled) }).where(eq(messages.id, id.parse(messageId)));
+  revalidatePath("/admin", "layout");
+}

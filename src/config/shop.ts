@@ -1,0 +1,40 @@
+/**
+ * Everything about the shop that the owner is likely to change.
+ * The name, contacts and site address can also be set with environment variables.
+ */
+export const shop = {
+  name: process.env.NEXT_PUBLIC_SHOP_NAME || "Kladi",
+  tagline: "Kladi yako, furaha yetu",
+  description: "Pre-loved clothes, shoes and bags in Kenya. Pay with M-Pesa or card.",
+  url: (process.env.SITE_URL ||
+    (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "http://localhost:3000")).replace(/\/$/, ""),
+  /** Digits only, with country code, for example 254712345678. Leave empty to hide WhatsApp. */
+  whatsapp: (process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "").replace(/\D/g, ""),
+  supportEmail: process.env.SUPPORT_EMAIL || "",
+  timeZone: "Africa/Nairobi",
+  /** An order that is not paid within this time is cancelled and its items go back on sale. */
+  holdMinutes: 30,
+  /** Variants at or below this count are listed as low stock in the admin. */
+  lowStock: 1,
+} as const;
+
+/** PLACEHOLDER FEES in KSh: set the real ones before launch. */
+export const deliveryOptions = [
+  { id: "nairobi", label: "Nairobi delivery", note: "To your door in Nairobi", fee: 250, needsAddress: true },
+  { id: "countrywide", label: "Courier, rest of Kenya", note: "To a courier office near you", fee: 400, needsAddress: true },
+  { id: "pickup", label: "Pick up", note: "We will send you the pick-up point", fee: 0, needsAddress: false },
+] as const;
+
+export type DeliveryId = (typeof deliveryOptions)[number]["id"];
+
+export const departments = { women: "Women", men: "Men", kids: "Kids", unisex: "Unisex" } as const;
+
+export const conditions = {
+  new: { label: "New with tags", note: "Never worn, tags still on." },
+  excellent: { label: "Excellent", note: "Worn once or twice. No marks." },
+  good: { label: "Good", note: "Gently worn, with light signs of use." },
+  fair: { label: "Fair", note: "Visible wear, described on the page." },
+} as const;
+
+export type Department = keyof typeof departments;
+export type Condition = keyof typeof conditions;
