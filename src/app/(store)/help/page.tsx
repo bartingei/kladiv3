@@ -14,7 +14,7 @@ export default function HelpPage() {
         <ul>{deliveryOptions.map((d) => <li key={d.id}><strong>{d.label}</strong>: {d.fee ? money(d.fee) : "free"}. {d.note}.</li>)}<li><strong>Pickup stations</strong>: coming soon. For now we deliver to you.</li></ul>
         <p>You can follow your order from the link in your confirmation email, or on the <Link className="link" href="/track">tracking page</Link>.</p>
         <h2 id="payment">Payment</h2>
-        <p>With M-Pesa, you get a prompt on your phone and enter your PIN there. With a card, you pay on a secure page run by Paystack. We never see your PIN or your card number.</p>
+        <p>With M-Pesa, you get a prompt on your phone and enter your PIN there. With a card, you pay on a secure page. Paystack handles both. We never see your PIN or your card number.</p>
         <p>We hold your pieces for {shop.holdMinutes} minutes after you order. If the payment has not arrived by then, the order is cancelled and the pieces go back in the shop.</p>
         <h2 id="conditions">What the conditions mean</h2>
         <ul>{Object.values(conditions).map((c) => <li key={c.label}><strong>{c.label}</strong>: {c.note}</li>)}</ul>

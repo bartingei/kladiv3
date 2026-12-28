@@ -17,7 +17,7 @@ export default function PrivacyPage() {
           <li><strong>Messages and reviews</strong>: what you write. Reviews show your first name.</li>
         </ul>
         <h2>Who else is involved</h2>
-        <p>Safaricom handles M-Pesa payments and Paystack handles card payments. Resend delivers our emails. Our hosting providers store the data. Couriers get the name, phone and address for a delivery. If you open the pickup map, the map pictures come from OpenStreetMap, which sees your internet address. If you ask the map to show where you are, that stays in your browser. We do not sell your details.</p>
+        <p>Paystack handles M-Pesa and card payments, and gets your email address and, for M-Pesa, the number that pays. Safaricom handles the M-Pesa side. Resend delivers our emails. Our hosting providers store the data. Couriers get the name, phone and address for a delivery. If you open the pickup map, the map pictures come from OpenStreetMap, which sees your internet address. If you ask the map to show where you are, that stays in your browser. We do not sell your details.</p>
         <h2>Cookies</h2>
         <p>We use cookies to remember your cart, keep you signed in, and remember up to eight pieces you looked at, so the home page can suggest similar ones. There are no advertising cookies.</p>
         <h2>Your choices</h2>

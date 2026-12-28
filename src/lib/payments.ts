@@ -1,5 +1,5 @@
 import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
-import { and, eq, isNull, lt, or } from "drizzle-orm";
+import { and, eq, inArray, isNull, lt, or } from "drizzle-orm";
 import { shop } from "@/config/shop";
 import { db } from "@/db";
 import { payments } from "@/db/schema";
@@ -10,15 +10,24 @@ import { recordPaymentFailure, recordPaymentSuccess, type Order } from "./orders
 export type PaymentMethod = "mpesa" | "card" | "demo";
 
 const env = process.env;
-const mpesaReady = () =>
+const darajaReady = () =>
   Boolean(env.MPESA_CONSUMER_KEY && env.MPESA_CONSUMER_SECRET && env.MPESA_SHORTCODE && env.MPESA_PASSKEY && env.MPESA_CALLBACK_SECRET);
-/** Test payments are never offered on the live site, even if the switch is left on, unless the whole site is marked as a test shop. */
-const demoReady = () => env.PAYMENTS_DEMO === "true" && (env.VERCEL_ENV !== "production" || shop.isTest) && !mpesaReady();
+/**
+ * Paystack has test keys, which take pretend money, and live keys. A test shop never uses a live key, because it says that no money is taken,
+ * and the real shop never uses a test key, because orders would be marked as paid for nothing.
+ */
+const paystackReady = () => {
+  const key = env.PAYSTACK_SECRET_KEY ?? "";
+  return key.startsWith("sk_live_") ? !shop.isTest : key.startsWith("sk_test_") && (shop.isTest || env.VERCEL_ENV !== "production");
+};
+export const isPaystackTest = () => paystackReady() && env.PAYSTACK_SECRET_KEY!.startsWith("sk_test_");
+/** Pretend payments are never offered on the live site, even if the switch is left on, unless the whole site is marked as a test shop. */
+const demoReady = () => env.PAYMENTS_DEMO === "true" && (env.VERCEL_ENV !== "production" || shop.isTest) && !darajaReady() && !paystackReady();
 
 export function availableMethods(): PaymentMethod[] {
   return [
-    ...(mpesaReady() ? (["mpesa"] as const) : []),
-    ...(env.PAYSTACK_SECRET_KEY ? (["card"] as const) : []),
+    ...(darajaReady() || paystackReady() ? (["mpesa"] as const) : []),
+    ...(paystackReady() ? (["card"] as const) : []),
     ...(demoReady() ? (["demo"] as const) : []),
   ];
 }
@@ -28,7 +37,7 @@ const sameText = (a: string, b: string) => {
   return x.length === y.length && timingSafeEqual(x, y);
 };
 
-/* ---------- M-Pesa (Safaricom Daraja, "M-Pesa Express" prompt) ---------- */
+/* ---------- M-Pesa straight from Safaricom (Daraja). Only used when Paystack is not set up. ---------- */
 
 const daraja = () => (env.MPESA_ENV === "live" ? "https://api.safaricom.co.ke" : "https://sandbox.safaricom.co.ke");
 let darajaToken: { value: string; expires: number } | null = null;
@@ -90,7 +99,7 @@ export async function handleMpesaCallback(paymentId: string, body: unknown) {
   await recordPaymentSuccess(paymentId, Math.round(amount), item("MpesaReceiptNumber")?.toString() ?? null);
 }
 
-async function startMpesa(order: Order, phone: string) {
+async function startDaraja(order: Order, phone: string) {
   const id = randomUUID();
   await db.insert(payments).values({ id, orderId: order.id, provider: "mpesa", reference: `starting-${id}`, amount: order.total });
   const response = await callDaraja("/mpesa/stkpush/v1/processrequest", {
@@ -117,7 +126,10 @@ async function startMpesa(order: Order, phone: string) {
   await db.update(payments).set({ reference: response.CheckoutRequestID }).where(eq(payments.id, id));
 }
 
-/* ---------- Cards (Paystack hosted page) ---------- */
+/* ---------- Paystack: M-Pesa prompts, and cards on Paystack's own page ---------- */
+
+/** Paystack answered, and the answer was no. Any other error means we do not know what happened. */
+class PaystackRefusal extends Error {}
 
 async function callPaystack<T>(path: string, body?: object) {
   const res = await fetch(`https://api.paystack.co${path}`, {
@@ -126,13 +138,19 @@ async function callPaystack<T>(path: string, body?: object) {
     body: body && JSON.stringify(body), signal: AbortSignal.timeout(20_000), cache: "no-store",
   });
   const data = (await res.json().catch(() => null)) as { status: boolean; message: string; data: T } | null;
-  if (!res.ok || !data?.status) throw new Error(`Paystack ${path} failed: ${data?.message ?? res.status}`);
+  if (!res.ok || !data?.status) {
+    const text = `Paystack ${path} failed: ${data?.message ?? res.status}`;
+    throw data && res.status < 500 ? new PaystackRefusal(text) : new Error(text);
+  }
   return data.data;
 }
 
 export const isPaystackSignature = (rawBody: string, signature: string | null) =>
   Boolean(env.PAYSTACK_SECRET_KEY && signature) &&
   sameText(createHmac("sha512", env.PAYSTACK_SECRET_KEY!).update(rawBody).digest("hex"), signature!);
+
+/** Safaricom gives people three minutes to enter their PIN. The rest is room for Paystack to hear about it. */
+const PAYSTACK_PROMPT_MS = 200_000;
 
 async function startCard(order: Order) {
   const id = randomUUID();
@@ -151,15 +169,40 @@ async function startCard(order: Order) {
   }
 }
 
+/** Paystack sends the prompt to the phone. The payment uses its own id as the reference, which tells it apart from a Daraja one. */
+async function startPaystackMpesa(order: Order, phone: string) {
+  const id = randomUUID();
+  await db.insert(payments).values({ id, orderId: order.id, provider: "mpesa", reference: id, amount: order.total });
+  let status: string;
+  try {
+    ({ status } = await callPaystack<{ status: string }>("/charge", {
+      email: order.email, amount: order.total * 100, currency: "KES", reference: id,
+      mobile_money: { phone: `+${phone}`, provider: "mpesa" }, metadata: { order: orderNumber(order.number) },
+    }));
+  } catch (error) {
+    console.error(error);
+    if (error instanceof PaystackRefusal) {
+      await recordPaymentFailure(id, "M-Pesa did not accept the request.");
+      throw new UserError("M-Pesa did not accept the request. Check the phone number and try again.");
+    }
+    // The request may still have gone through, so the payment stays open and Paystack is asked about it later.
+    throw new UserError("M-Pesa is not answering right now. If you get a prompt, enter your PIN. If not, try again in a minute.");
+  }
+  if (status === "success" || status === "failed") await verifyPaystackPayment(id);
+}
+
 /** Asks Paystack itself what happened, instead of trusting the browser or the notice. */
-export async function verifyCardPayment(reference: string) {
-  const [payment] = await db.select().from(payments).where(and(eq(payments.reference, reference), eq(payments.provider, "card")));
+export async function verifyPaystackPayment(reference: string) {
+  const [payment] = await db.select().from(payments).where(and(eq(payments.reference, reference), inArray(payments.provider, ["mpesa", "card"])));
   if (!payment || payment.status === "succeeded") return;
-  const result = await callPaystack<{ status: string; amount: number; currency: string; gateway_response?: string }>(
+  const result = await callPaystack<{ status: string; amount: number; currency: string; receipt_number?: string | null }>(
     `/transaction/verify/${encodeURIComponent(reference)}`,
   );
-  if (result.status === "success" && result.currency === "KES") await recordPaymentSuccess(payment.id, result.amount / 100, reference);
-  else if (result.status === "failed" || result.status === "reversed") await recordPaymentFailure(payment.id, "The card was declined.");
+  if (result.status === "success" && result.currency === "KES") await recordPaymentSuccess(payment.id, result.amount / 100, result.receipt_number || reference);
+  else if (result.status === "failed" || result.status === "reversed")
+    await recordPaymentFailure(payment.id, payment.provider === "card" ? "The card was declined." : "The M-Pesa payment did not go through. It was cancelled, or there was not enough money.");
+  else if (payment.provider === "mpesa" && Date.now() - payment.createdAt.getTime() > PAYSTACK_PROMPT_MS)
+    await recordPaymentFailure(payment.id, "The M-Pesa prompt expired before a PIN was entered.");
 }
 
 /* ---------- Shared ---------- */
@@ -181,7 +224,7 @@ export async function startPayment(order: Order, method: PaymentMethod, phone: s
     .where(and(eq(payments.orderId, order.id), eq(payments.provider, "mpesa"), eq(payments.status, "pending")));
   if (open.some((p) => Date.now() - p.createdAt.getTime() < PROMPT_SECONDS * 1000))
     throw new UserError("A prompt is already on its way to the phone. Wait a minute before asking for another.");
-  await startMpesa(order, phone);
+  await (paystackReady() ? startPaystackMpesa : startDaraja)(order, phone);
   return null;
 }
 
@@ -194,8 +237,8 @@ export async function refreshPayments(orderId: string) {
   )).returning();
   for (const payment of due) {
     try {
-      if (payment.provider === "card") await verifyCardPayment(payment.reference);
-      if (payment.provider === "mpesa" && !payment.reference.startsWith("starting-") && mpesaReady()) {
+      if (payment.provider !== "demo" && payment.reference === payment.id) await verifyPaystackPayment(payment.reference);
+      else if (payment.provider === "mpesa" && !payment.reference.startsWith("starting-") && darajaReady()) {
         const result = await callDaraja("/mpesa/stkpushquery/v1/query", {
           BusinessShortCode: env.MPESA_SHORTCODE, ...darajaPassword(), CheckoutRequestID: payment.reference,
         });

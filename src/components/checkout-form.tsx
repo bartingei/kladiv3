@@ -17,18 +17,24 @@ export const methodLabels: Record<PaymentMethod, { label: string; note: string }
   demo: { label: "Test payment", note: "No money moves. Only for trying out the shop." },
 };
 
+/** What to type while the shop uses Paystack's test mode. */
+const testHints: Partial<Record<PaymentMethod, string>> = {
+  mpesa: "This is a test shop. Use the number 710 000 000 to try a payment. No prompt is sent and no money moves.",
+  card: "This is a test shop. On the next page, use the card 4084 0840 8408 4081 with any later date and the CVV 408. Never type a real card here.",
+};
+
 type Line = { variantId: number; name: string; price: number; image: string | null; size: string; colour: string; quantity: number };
 type Details = { firstName: string; lastName: string; email: string; phone: string; otherPhone: string; delivery: DeliveryId; address: string; notes: string };
 const box = "option flex items-start gap-3 p-3";
 const methodIcons: Record<PaymentMethod, ReactNode> = { mpesa: <PhoneIcon />, card: <CardIcon />, demo: <CardIcon /> };
 
-function PhoneField({ id, label, required = false, defaultValue, problem }: { id: string; label: string; required?: boolean; defaultValue: string; problem?: string }) {
+function PhoneField({ id, label, required = false, defaultValue, value, onChange, problem }: { id: string; label: string; required?: boolean; defaultValue?: string; value?: string; onChange?: (value: string) => void; problem?: string }) {
   return (
     <div>
       <label className="label" htmlFor={id}>{label}</label>
       <div className="flex items-center gap-2">
         <span className="pressed grid min-h-[2.875rem] place-items-center rounded-md px-3 font-semibold">+254</span>
-        <input id={id} name={id} type="tel" inputMode="tel" autoComplete={required ? "tel-national" : "off"} required={required} defaultValue={defaultValue} placeholder="712 345 678" className="field" aria-invalid={!!problem} aria-describedby={problem ? `${id}-problem` : undefined} />
+        <input id={id} name={id} type="tel" inputMode="tel" autoComplete={required ? "tel-national" : "off"} required={required} defaultValue={defaultValue} value={value} onChange={onChange && ((e) => onChange(e.target.value))} placeholder="712 345 678" className="field" aria-invalid={!!problem} aria-describedby={problem ? `${id}-problem` : undefined} />
       </div>
       {problem ? <p id={`${id}-problem`} role="alert" className="mt-1 text-sm text-red">{problem}</p> : null}
     </div>
@@ -52,8 +58,8 @@ function Voucher({ code }: { code: string | null }) {
 }
 
 /** Two steps, as on Jumia: how it gets to you, then how you pay. The order can be confirmed once both are filled in. */
-export function CheckoutForm({ lines, methods, defaults, subtotal, discount, promoCode, freeDelivery, holdMinutes }: {
-  lines: Line[]; methods: PaymentMethod[]; defaults: Omit<Details, "notes">; subtotal: number; discount: number; promoCode: string | null; freeDelivery: boolean; holdMinutes: number;
+export function CheckoutForm({ lines, methods, defaults, subtotal, discount, promoCode, freeDelivery, holdMinutes, testPayments }: {
+  lines: Line[]; methods: PaymentMethod[]; defaults: Omit<Details, "notes">; subtotal: number; discount: number; promoCode: string | null; freeDelivery: boolean; holdMinutes: number; testPayments: boolean;
 }) {
   const [state, dispatch, pending] = useActionState(checkout, {});
   const [tab, setTab] = useState<"door" | "pickup">("door");
@@ -61,6 +67,7 @@ export function CheckoutForm({ lines, methods, defaults, subtotal, discount, pro
   const [saved, setSaved] = useState(false);
   const [phoneProblems, setPhoneProblems] = useState<{ phone?: string; otherPhone?: string }>({});
   const [method, setMethod] = useState<PaymentMethod | undefined>(methods[0]);
+  const [payPhone, setPayPhone] = useState<string | null>(null);
   const payment = useRef<HTMLElement>(null);
   const [deliveryId, setDelivery] = useState<DeliveryId>(defaults.delivery);
   const option = deliveryOptions.find((d) => d.id === deliveryId)!;
@@ -81,7 +88,7 @@ export function CheckoutForm({ lines, methods, defaults, subtotal, discount, pro
   function confirm() {
     const form = new FormData();
     const { firstName, lastName, ...rest } = details;
-    for (const [key, value] of Object.entries({ ...rest, name: `${firstName} ${lastName}`.trim(), method: method ?? "" })) form.set(key, value);
+    for (const [key, value] of Object.entries({ ...rest, name: `${firstName} ${lastName}`.trim(), method: method ?? "", ...(method === "mpesa" ? { payPhone: payPhone ?? details.phone } : {}) })) form.set(key, value);
     startTransition(() => dispatch(form));
   }
   const tabClass = "min-h-12 border-b-[3px] border-transparent px-3 font-bold text-muted aria-selected:border-gold-dark aria-selected:text-gold-dark sm:px-5";
@@ -150,6 +157,8 @@ export function CheckoutForm({ lines, methods, defaults, subtotal, discount, pro
                   ))}
                 </fieldset>
               ) : <p className="text-red">Payments are not set up yet, so orders cannot be placed.</p>}
+              {method === "mpesa" ? <PhoneField id="payPhone" label="M-Pesa number to pay with" value={payPhone ?? details.phone} onChange={setPayPhone} /> : null}
+              {testPayments && method && testHints[method] ? <p className="pressed rounded-md p-3 text-sm">{testHints[method]}</p> : null}
               <Voucher code={promoCode} />
             </div>
           ) : null}

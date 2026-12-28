@@ -30,12 +30,12 @@ To turn the test shop into the real one: fill in the payment and email values, r
 - **Delivery fees** in `src/config/shop.ts` are placeholders.
 - **The seeded catalogue is sample data.** Names, prices and photos come from Kladi 2.0. Sizes, stock, conditions and old prices are made up. Many photos are brand or stock pictures, so replace them with photos of the real pieces.
 - **Terms, privacy and returns** pages describe what the site does. Have them checked and add your business details.
-- Fill in the M-Pesa, Paystack and Resend values. Do one small real payment with each method.
+- Fill in the Paystack and Resend values. Paystack takes both M-Pesa and cards; the Safaricom values are only for M-Pesa without Paystack. Do one small real payment with each method.
 
 ## How the important parts work
 
 - **Stock** is taken when an order is placed, under a row lock, so a single piece cannot be sold twice. Unpaid orders are cancelled after 30 minutes and the stock goes back. This happens during normal visits, and also through `/api/cron/release`.
-- **Payments** are confirmed only by the provider: the M-Pesa callback or status check, or a Paystack lookup. Wrong amounts, double payments and payments that arrive after the piece was sold are flagged as "refund due" in the admin. Refunds themselves are made in M-Pesa or Paystack.
+- **Payments** are confirmed only by the provider: a Paystack lookup, or the Safaricom callback or status check. Wrong amounts, double payments and payments that arrive after the piece was sold are flagged as "refund due" in the admin. Refunds themselves are made in M-Pesa or Paystack.
 - **Prices and discounts** are always worked out on the server.
 - **Reviews** need a paid order and are checked by an admin before they show.
 - **Newsletter** sign-ups confirm by email. The admin exports the list; sending campaigns is done in your email tool.

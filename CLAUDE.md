@@ -7,6 +7,7 @@ The shop is the original Kladi site, from the `src` folder of the Kladi 2.0 repo
 - All items are on one page: the home page lists everything in stock and `/shop` has no page numbers. Do not bring back "View more".
 - Colours: a product keeps one photo per colour in `colourImages`. Only colours in stock can be picked, and picking one changes the photo.
 - Checkout follows Jumia (delivery details, then payment, with the summary beside them) and has its own quiet header. There are no pickup stations: the map works but says they are coming soon. Never show made-up stations.
+- Paystack takes M-Pesa (a prompt on the phone) and cards (its own page). An order is paid only after `verifyPaystackPayment` asks Paystack. A test shop only uses `sk_test_` keys and shows the test number and card at checkout; the real shop only uses `sk_live_` keys.
 - Sign-up and login: a photo beside the form, Google first, then email.
 - The logo is `Logo` in `src/components/logo.tsx`: the name in rounded lines, with a clothes hanger for the A. The browser tab icon (`src/app/icon.svg`) is the hanger alone.
 - The header (search bar, Account and Help lists, a row of departments that open lists on hover) and the footer (link columns) follow Jumia's layout, at the owner's request. The lists come from `src/lib/menu.ts` and only offer what is in stock. On phones they are in the menu sheet.

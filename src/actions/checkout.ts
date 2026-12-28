@@ -33,6 +33,8 @@ const checkoutSchema = z.object({
   address: z.string().trim().max(500).default(""),
   notes: z.string().trim().max(500).default(""),
   method,
+  /** The number that pays, when it is not the one for the delivery. */
+  payPhone: phone.optional(),
 }).refine((d) => !deliveryOptions.find((o) => o.id === d.delivery)?.needsAddress || d.address.length >= 5, {
   message: "Type the delivery address: the area, the street and the building, or the courier office.",
 });
@@ -42,7 +44,7 @@ export async function checkout(_: FormState, form: FormData): Promise<FormState>
   const result = await attempt(async () => {
     const parsed = checkoutSchema.safeParse(Object.fromEntries(form));
     if (!parsed.success) throw new UserError(parsed.error.issues[0].message);
-    const { method: chosen, ...details } = parsed.data;
+    const { method: chosen, payPhone, ...details } = parsed.data;
     if (!availableMethods().includes(chosen)) throw new UserError("That way to pay is not available right now.");
     await limitByIp("checkout", 15, 3600);
     await releaseExpiredOrders();
@@ -52,7 +54,7 @@ export async function checkout(_: FormState, form: FormData): Promise<FormState>
     destination = `/orders/${order.token}`;
     // From here on the order exists, so a payment problem is shown on the order page, where it can be tried again.
     try {
-      destination = (await startPayment(order, chosen, details.phone)) ?? destination;
+      destination = (await startPayment(order, chosen, payPhone ?? details.phone)) ?? destination;
     } catch (error) {
       if (!(error instanceof UserError)) console.error(error);
       destination += "?payment=retry";

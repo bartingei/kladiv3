@@ -252,7 +252,7 @@ export const payments = pgTable("payments", {
   id: uuid("id").primaryKey().defaultRandom(),
   orderId: uuid("order_id").notNull().references(() => orders.id, { onDelete: "cascade" }),
   provider: paymentProviderEnum("provider").notNull(),
-  /** M-Pesa CheckoutRequestID, or the Paystack transaction reference. */
+  /** The Paystack transaction reference, which is the id of this row, or the CheckoutRequestID from Safaricom. */
   reference: text("reference").notNull().unique(),
   status: paymentStatusEnum("status").notNull().default("pending"),
   amount: integer("amount").notNull(),

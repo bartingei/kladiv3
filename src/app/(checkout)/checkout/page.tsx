@@ -8,7 +8,7 @@ import { deliveryOptions, shop } from "@/config/shop";
 import { db } from "@/db";
 import { orders } from "@/db/schema";
 import { getCart } from "@/lib/cart";
-import { availableMethods } from "@/lib/payments";
+import { availableMethods, isPaystackTest } from "@/lib/payments";
 import { getUser } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Checkout", robots: { index: false } };
@@ -25,7 +25,7 @@ export default async function CheckoutPage() {
       <h1 className="sr-only">Checkout</h1>
       <CheckoutForm
         lines={cart.items.map(({ variantId, name, price, image, size, colour, quantity }) => ({ variantId, name, price, image, size, colour, quantity }))}
-        methods={availableMethods()} subtotal={cart.subtotal} discount={cart.discount} promoCode={cart.promoCode} freeDelivery={cart.promo?.type === "free_delivery"} holdMinutes={shop.holdMinutes}
+        methods={availableMethods()} testPayments={isPaystackTest()} subtotal={cart.subtotal} discount={cart.discount} promoCode={cart.promoCode} freeDelivery={cart.promo?.type === "free_delivery"} holdMinutes={shop.holdMinutes}
         defaults={{
           firstName, lastName: rest.join(" "), email: user?.email ?? "", phone: local(last?.phone), otherPhone: local(last?.otherPhone),
           delivery: deliveryOptions.find((d) => d.id === last?.delivery)?.id ?? deliveryOptions[0].id, address: last?.address ?? "",

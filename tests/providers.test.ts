@@ -4,7 +4,7 @@ import { shop } from "@/config/shop";
 import { db } from "@/db";
 import { orders, payments } from "@/db/schema";
 import { placeOrder } from "@/lib/orders";
-import { availableMethods, isMpesaCallbackKey, refreshPayments, startPayment, verifyCardPayment } from "@/lib/payments";
+import { availableMethods, isMpesaCallbackKey, refreshPayments, startPayment, verifyPaystackPayment } from "@/lib/payments";
 import { details, makeCart, makeProduct, reset } from "./helpers";
 
 /** Stands in for Safaricom and Paystack. `reply` maps part of an address to the JSON it answers with. */
@@ -30,7 +30,8 @@ const newOrder = async () => placeOrder(await makeCart([(await makeProduct()).va
 const statusOf = async (id: string) => (await db.select().from(orders).where(eq(orders.id, id)))[0].status;
 const age = () => db.update(payments).set({ createdAt: new Date(Date.now() - 60_000), checkedAt: null });
 
-describe("M-Pesa", () => {
+describe("M-Pesa from Safaricom", () => {
+  beforeEach(() => vi.stubEnv("PAYSTACK_SECRET_KEY", ""));
   it("sends the prompt with the right details and a callback address of its own", async () => {
     reply["/stkpush/"] = { ResponseCode: "0", CheckoutRequestID: "ws_CO_1" };
     const order = await newOrder();
@@ -66,6 +67,56 @@ describe("M-Pesa", () => {
   });
 });
 
+describe("M-Pesa through Paystack", () => {
+  const start = async () => {
+    reply["/charge"] = { status: true, message: "Charge attempted", data: { status: "pay_offline" } };
+    const order = await newOrder();
+    expect(await startPayment(order, "mpesa", "254710000000")).toBeNull();
+    return order;
+  };
+  const answer = (data: object) => { reply["/transaction/verify/"] = { status: true, message: "ok", data }; };
+  const latest = async () => (await db.select().from(payments))[0];
+
+  it("asks Paystack for a prompt, and is paid once Paystack says so", async () => {
+    const order = await start();
+    expect(sent.at(-1)!.url).toBe("https://api.paystack.co/charge");
+    expect(sent.at(-1)!.body).toMatchObject({ amount: 125_000, currency: "KES", mobile_money: { phone: "+254710000000", provider: "mpesa" } });
+    await expect(startPayment(order, "mpesa", "254710000000")).rejects.toThrow("already on its way");
+    answer({ status: "ongoing", amount: 125_000, currency: "KES" });
+    await age();
+    await refreshPayments(order.id);
+    expect(await statusOf(order.id)).toBe("pending_payment");
+    answer({ status: "success", amount: 125_000, currency: "KES", receipt_number: "SLR1" });
+    // The notice can come more than once.
+    const { reference } = await latest();
+    await Promise.all([verifyPaystackPayment(reference), verifyPaystackPayment(reference)]);
+    expect(await statusOf(order.id)).toBe("paid");
+    expect(await latest()).toMatchObject({ status: "succeeded", receipt: "SLR1" });
+    expect((await db.select().from(orders))[0].refundDue).toBe(false);
+  });
+  it("lets the customer try again after a cancelled or forgotten prompt", async () => {
+    const order = await start();
+    answer({ status: "failed", amount: 125_000, currency: "KES" });
+    await age();
+    await refreshPayments(order.id);
+    expect(await latest()).toMatchObject({ status: "failed" });
+    await startPayment(order, "mpesa", "254710000000");
+    await db.update(payments).set({ createdAt: new Date(Date.now() - 300_000), checkedAt: null });
+    answer({ status: "abandoned", amount: 125_000, currency: "KES" });
+    await refreshPayments(order.id);
+    expect((await db.select().from(payments)).map((p) => p.status)).toEqual(["failed", "failed"]);
+  });
+  it("closes a refused payment, but keeps one open when Paystack does not answer", async () => {
+    reply["/charge"] = { status: false, message: "Invalid phone" };
+    const order = await newOrder();
+    await expect(startPayment(order, "mpesa", "254710000000")).rejects.toThrow("did not accept");
+    expect((await latest()).status).toBe("failed");
+    delete reply["/charge"];
+    await expect(startPayment(order, "mpesa", "254710000000")).rejects.toThrow("not answering");
+    expect((await db.select().from(payments).where(eq(payments.status, "pending"))).length).toBe(1);
+  });
+});
+
 describe("cards", () => {
   const start = async () => {
     reply["/transaction/initialize"] = { status: true, message: "ok", data: { authorization_url: "https://checkout.paystack.com/x" } };
@@ -83,25 +134,35 @@ describe("cards", () => {
   it("marks the order paid only when Paystack says so, in shillings and in full", async () => {
     const { order, reference } = await start();
     answer({ status: "abandoned", amount: 125_000, currency: "KES" });
-    await verifyCardPayment(reference);
+    await verifyPaystackPayment(reference);
     answer({ status: "success", amount: 125_000, currency: "NGN" });
-    await verifyCardPayment(reference);
+    await verifyPaystackPayment(reference);
     expect(await statusOf(order.id)).toBe("pending_payment");
     answer({ status: "success", amount: 125_000, currency: "KES" });
-    await verifyCardPayment(reference);
+    await verifyPaystackPayment(reference);
     expect(await statusOf(order.id)).toBe("paid");
   });
 });
 
-it("never offers test payments on the live site or next to real M-Pesa", () => {
-  vi.stubEnv("PAYMENTS_DEMO", "true");
-  expect(availableMethods()).toEqual(["mpesa", "card"]);
-  vi.stubEnv("MPESA_PASSKEY", "");
-  expect(availableMethods()).toEqual(["card", "demo"]);
-  vi.stubEnv("VERCEL_ENV", "production");
-  expect(availableMethods()).toEqual(["card"]);
-  // A site that is marked as a test shop may take them, because it says so on every page.
-  Object.assign(shop, { isTest: true });
-  expect(availableMethods()).toEqual(["card", "demo"]);
-  Object.assign(shop, { isTest: false });
+describe("which payments are offered", () => {
+  afterEach(() => { Object.assign(shop, { isTest: false }); });
+  beforeEach(() => { vi.stubEnv("PAYMENTS_DEMO", "true"); vi.stubEnv("MPESA_PASSKEY", ""); vi.stubEnv("VERCEL_ENV", "production"); });
+
+  it("uses Paystack's test keys only on a test shop, and its live keys only on the real one", () => {
+    expect(availableMethods()).toEqual([]);
+    vi.stubEnv("PAYSTACK_SECRET_KEY", "sk_live_unit");
+    expect(availableMethods()).toEqual(["mpesa", "card"]);
+    Object.assign(shop, { isTest: true });
+    expect(availableMethods()).toEqual(["demo"]);
+    vi.stubEnv("PAYSTACK_SECRET_KEY", "sk_test_unit");
+    expect(availableMethods()).toEqual(["mpesa", "card"]);
+  });
+  it("offers pretend payments only when there is nothing better, and never on the real shop", () => {
+    vi.stubEnv("PAYSTACK_SECRET_KEY", "");
+    expect(availableMethods()).toEqual([]);
+    vi.stubEnv("VERCEL_ENV", "");
+    expect(availableMethods()).toEqual(["demo"]);
+    vi.stubEnv("MPESA_PASSKEY", "p");
+    expect(availableMethods()).toEqual(["mpesa"]);
+  });
 });
