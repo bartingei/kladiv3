@@ -4,7 +4,7 @@ import { usePathname } from "next/navigation";
 import { WhatsAppIcon } from "./icons";
 
 /** Left out where it would cover prices or buttons on a phone. Product and order pages have their own WhatsApp button. */
-const HIDDEN_ON = /^\/(product|cart|checkout|orders)(\/|$)/;
+const HIDDEN_ON = /^\/(product|contact|cart|checkout|orders)(\/|$)/;
 
 export function ChatButton({ href, label }: { href: string; label: string }) {
   if (HIDDEN_ON.test(usePathname())) return null;

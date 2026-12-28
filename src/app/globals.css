@@ -76,7 +76,8 @@
 @layer components {
   /* Photos behind a dark fade, with the gold name on top. */
   .hero { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 3rem 1.25rem; color: #fff; background: linear-gradient(rgba(0, 0, 0, .8), rgba(0, 0, 0, .4)), var(--photo-phone) center / cover no-repeat; }
-  .hero h1 { padding: 1.25rem; color: var(--color-gold); font-family: var(--font-hero); font-size: clamp(2.25rem, 6vw, 3.5rem); font-weight: 800; letter-spacing: 0; text-align: center; text-transform: uppercase; text-shadow: 2px 2px 10px rgba(0, 0, 0, .5); }
+  .hero h1, .photo-title { color: var(--color-gold); font-family: var(--font-hero); font-size: clamp(2.25rem, 6vw, 3.5rem); font-weight: 800; letter-spacing: 0; text-transform: uppercase; text-shadow: 2px 2px 10px rgba(0, 0, 0, .5); }
+  .hero h1 { padding: 1.25rem; text-align: center; }
   .hero-store { --photo: url("/images/store.webp"); --photo-phone: url("/images/store-phone.webp"); }
   .hero-shop { --photo: url("/images/shop.webp"); --photo-phone: url("/images/shop-phone.webp"); }
   @media (min-width: 48rem) {
@@ -97,8 +98,6 @@
   .btn-line { background: var(--color-ground); color: var(--color-gold-dark); }
   .btn-line:hover:not(:disabled) { color: var(--color-ink); }
   .btn-line:active:not(:disabled), .btn-line[aria-pressed="true"] { box-shadow: var(--shadow-pressed); }
-  .btn-send { background: var(--color-indigo); }
-  .btn-send:hover:not(:disabled) { background: var(--color-indigo-dark); }
   .btn-plain { background: #fff; color: var(--color-ink); border: 1px solid var(--color-edge); box-shadow: none; }
   .btn-plain:hover:not(:disabled) { background: #f4f5f7; }
   .btn-small { font-size: .9375rem; padding-inline: .875rem; }
@@ -146,6 +145,8 @@
   .glass-cards .well { background: #fff; box-shadow: inset 2px 2px 6px rgba(0, 0, 0, .15); }
   :is(.hero, .photo-band, .on-dark, dialog, .buy-bar) .btn { box-shadow: none; }
   :is(.hero, .photo-band, .on-dark, dialog, .buy-bar) .field { background: #fff; border-color: transparent; box-shadow: none; }
+  /* A grey sheet on a photo: inside it the fields are pressed in again, as on the page. */
+  .photo-band .sheet .field { background: var(--color-ground); border-color: var(--color-edge); box-shadow: var(--shadow-pressed); }
   :is(.hero, .photo-band, .on-dark) .btn-line { background: var(--color-gold-dark); color: #fff; }
   :is(.hero, .photo-band, .on-dark) .btn-line:hover:not(:disabled) { background: #6b4700; color: #fff; }
   .photo-band .knob { background: rgba(255, 255, 255, .85); box-shadow: none; }

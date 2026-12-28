@@ -12,10 +12,11 @@ The shop is the original Kladi site, from the `src` folder of the Kladi 2.0 repo
 - The logo is `Logo` in `src/components/logo.tsx`: the name in rounded lines, with a clothes hanger for the A. The browser tab icon (`src/app/icon.svg`) is the hanger alone.
 - The header (search bar, Account and Help lists, a row of departments that open lists on hover) and the footer (link columns) follow Jumia's layout, at the owner's request. The lists come from `src/lib/menu.ts` and only offer what is in stock. On phones they are in the menu sheet.
 - Footer contacts and social icons come from `src/config/shop.ts` and stay hidden until they are set. The test shop shows samples there, on the owner's request (`samples` in the same file): always marked as samples, never a number, address or link that could belong to someone, and never on the real shop.
-- Gold for the name, the navigation, page titles and prices. Green for adding to the cart and paying. Other buttons are grey with dark gold text. Indigo only for sending the contact form and the newsletter form.
+- Gold for the name, the navigation, page titles and prices. Green for the main button of a page (adding to the cart, paying, sending a message). Other buttons are grey with dark gold text. Indigo only for the focus ring.
 - Neumorphism: the page and everything on it share one pale grey (`ground`). A light shadow above and a dark one below raise cards, panels and buttons (`raised`, `card`, `panel`, `chip`, `knob`, `option`, `btn`). Fields, photo wells, chosen options and pushed buttons are pressed in (`pressed`, `field`, `well`). Do not put white boxes or plain drop shadows on the page.
 - Soft shadows alone are hard to see, so fields keep a visible edge, a chosen option gets a gold edge, and text on the grey uses `gold-dark`, `price` or `muted`, never `gold`.
 - The soft shadows only work on the grey. On photos, dark areas and dialogs, use glass or flat surfaces (`on-dark` switches the buttons and fields).
+- The contact page sits on the store photo, because the owner found it too plain on the grey.
 - Frosted light header, dark grey footer, dark fades over shop photos.
 - Glass (`glass`, `glass-light`, `glass-clear`) goes on the header, sheets, pop-ups, and things that sit on a photo. Not on plain pages.
 - Icons come from `src/components/icons.tsx` (Font Awesome through react-icons, as on the original). Counts sit in a small round badge, never in brackets.
