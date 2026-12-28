@@ -22,6 +22,14 @@ export const statusLabels: Record<OrderStatus, string> = {
   cancelled: "Cancelled",
 };
 
+/** For the admin: an in-person sale has no delivery steps, so it is only ever sold or cancelled. */
+export const orderLabel = (order: Pick<Order, "status" | "channel">) =>
+  order.channel === "in_person" && order.status === "delivered" ? "Sold in person" : statusLabels[order.status];
+
+/** Profit on the pieces of one order after its discount, or null while a buying cost is missing. */
+export const orderProfit = (order: Pick<Order, "discount">, items: { price: number; cost: number | null; quantity: number }[]) =>
+  items.some((i) => i.cost === null) ? null : items.reduce((sum, i) => sum + (i.price - i.cost!) * i.quantity, 0) - order.discount;
+
 /** What an admin may move an order to from each status. Payment itself is only ever set by the payment code. */
 export const nextStatuses: Record<OrderStatus, OrderStatus[]> = {
   pending_payment: ["cancelled"],
@@ -86,7 +94,7 @@ export async function placeOrder(cartId: string, userId: string | null, details:
     }).returning();
     await tx.insert(orderItems).values(lines.map(({ variant, product, quantity }) => ({
       orderId: order.id, productId: product.id, variantId: variant.id, name: product.name, size: variant.size,
-      colour: variant.colour, image: photoFor(product, variant.colour) ?? null, price: product.price, quantity,
+      colour: variant.colour, image: photoFor(product, variant.colour) ?? null, price: product.price, cost: product.cost, quantity,
     })));
     await moveStock(tx, order.id, lines.map((l) => ({ variantId: l.variant.id, quantity: l.quantity })), -1, "Order placed");
     await tx.insert(orderEvents).values({ orderId: order.id, status: "pending_payment", note: "Order placed" });
@@ -115,6 +123,100 @@ async function cancelLocked(tx: Tx, order: Order, note: string, userId?: string)
     await tx.update(promotions).set({ uses: sql`greatest(${promotions.uses} - 1, 0)` }).where(eq(promotions.code, order.promoCode));
   await tx.update(orders).set({ status: "cancelled", refundDue: order.refundDue || order.paidAt !== null }).where(eq(orders.id, order.id));
   await tx.insert(orderEvents).values({ orderId: order.id, status: "cancelled", note });
+}
+
+/**
+ * The payments on an order that the shop should not keep: everything on a cancelled or unpaid order, and anything
+ * besides the one payment that settled a live order.
+ */
+export function paymentsToReturn<P extends { status: string; amount: number; refundedAt: Date | null }>(
+  order: Pick<Order, "status" | "paidAt" | "total">, list: P[],
+): P[] {
+  const held = list.filter((p) => p.status === "succeeded" && !p.refundedAt);
+  if (order.status === "cancelled" || !order.paidAt) return held;
+  const settled = held.findIndex((p) => p.amount === order.total);
+  return held.filter((_, i) => i !== settled);
+}
+
+/** Notes that an admin has sent the money back. */
+export async function markOrderRefunded(orderId: string) {
+  await db.transaction(async (tx) => {
+    const [order] = await tx.select().from(orders).where(eq(orders.id, orderId)).for("update");
+    if (!order?.refundDue) return;
+    const list = await tx.select().from(payments).where(eq(payments.orderId, orderId)).orderBy(asc(payments.createdAt));
+    const ids = paymentsToReturn(order, list).map((p) => p.id);
+    if (ids.length) await tx.update(payments).set({ refundedAt: new Date() }).where(inArray(payments.id, ids));
+    await tx.update(orders).set({ refundDue: false }).where(eq(orders.id, orderId));
+  });
+}
+
+/* ---------- In-person sales ---------- */
+
+export const inPersonMethods = { cash: "Cash", mpesa: "M-Pesa", card: "Card" } as const;
+export type InPersonMethod = keyof typeof inPersonMethods;
+export type InPersonSale = {
+  /** Made by the form, so that sending the same sale twice records it once. */
+  id: string;
+  /** Pieces from the shop have a variantId. Anything else is typed in with its own name and cost. */
+  lines: ({ variantId: number; price: number; quantity: number } | { variantId: null; name: string; cost: number | null; price: number; quantity: number })[];
+  method: InPersonMethod; receipt: string; name: string; phone: string; notes: string; soldAt: Date | null;
+};
+
+/** Records a sale that was made and paid for face to face, and takes its pieces out of stock. */
+export async function recordInPersonSale(sale: InPersonSale, adminId: string) {
+  return db.transaction(async (tx) => {
+    const [known] = await tx.select().from(orders).where(eq(orders.id, sale.id));
+    if (known) return known;
+    if (!sale.lines.length) throw new UserError("Add at least one piece.");
+    const ids = sale.lines.flatMap((l) => (l.variantId === null ? [] : [l.variantId]));
+    if (new Set(ids).size !== ids.length) throw new UserError("The same piece is on the list twice. Change its count instead.");
+    const found = ids.length
+      ? await tx.select({ variant: variants, product: products }).from(variants).innerJoin(products, eq(products.id, variants.productId))
+          .where(inArray(variants.id, ids)).orderBy(asc(variants.id)).for("update", { of: variants })
+      : [];
+    const items = sale.lines.map((line) => {
+      if (line.variantId === null)
+        return { productId: null, variantId: null, name: line.name, size: "", colour: "", image: null, price: line.price, cost: line.cost, quantity: line.quantity };
+      const row = found.find((f) => f.variant.id === line.variantId);
+      if (!row) throw new UserError("One of those pieces no longer exists. Reload the page and try again.");
+      const { variant, product } = row;
+      const left = variant.archived ? 0 : variant.stock;
+      if (left < line.quantity) {
+        const what = `${product.name} (${variantLabel(variant)})`;
+        throw new UserError(left ? `Only ${left} of ${what} left in stock.` : `${what} is out of stock. If you have it in your hand, correct its stock first.`);
+      }
+      return {
+        productId: product.id, variantId: variant.id, name: product.name, size: variant.size, colour: variant.colour,
+        image: photoFor(product, variant.colour) ?? null, price: line.price, cost: product.cost, quantity: line.quantity,
+      };
+    });
+    const total = items.reduce((sum, i) => sum + i.price * i.quantity, 0);
+    const when = sale.soldAt ?? new Date();
+    const [order] = await tx.insert(orders).values({
+      id: sale.id, token: randomBytes(24).toString("base64url"), channel: "in_person", status: "delivered", name: sale.name || "Walk-in customer",
+      email: "", phone: sale.phone, delivery: "in_person", notes: sale.notes, subtotal: total, deliveryFee: 0, total, paidAt: when, expiresAt: when, createdAt: when,
+    }).onConflictDoNothing({ target: orders.id }).returning();
+    if (!order) throw new UserError("This sale is already being saved.");
+    await tx.insert(orderItems).values(items.map((i) => ({ ...i, orderId: order.id })));
+    await moveStock(tx, order.id, items, -1, "Sold in person", adminId);
+    await tx.insert(orderEvents).values({ orderId: order.id, status: "delivered", note: "Sold in person", createdAt: when });
+    await tx.insert(payments).values({
+      orderId: order.id, provider: sale.method, reference: `in-person-${order.id}`, status: "succeeded", amount: total, receipt: sale.receipt || null, createdAt: when,
+    });
+    return order;
+  });
+}
+
+/** Takes back a sale that was typed in by mistake or returned: the pieces go back in stock and the money counts as given back. */
+export async function cancelInPersonSale(orderId: string, adminId: string) {
+  await db.transaction(async (tx) => {
+    const [order] = await tx.select().from(orders).where(eq(orders.id, orderId)).for("update");
+    if (order?.channel !== "in_person") throw new UserError("That is not an in-person sale.");
+    if (order.status === "cancelled") throw new UserError("This sale is already cancelled.");
+    await cancelLocked(tx, order, "In-person sale cancelled", adminId);
+    await tx.update(orders).set({ refundDue: false }).where(eq(orders.id, orderId));
+    await tx.update(payments).set({ refundedAt: new Date() }).where(and(eq(payments.orderId, orderId), eq(payments.status, "succeeded")));
+  });
 }
 
 /** Cancels orders that were not paid in time. */

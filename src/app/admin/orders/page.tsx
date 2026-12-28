@@ -4,7 +4,7 @@ import Link from "next/link";
 import { db } from "@/db";
 import { orders } from "@/db/schema";
 import { formatDate, money, normalisePhone, orderNumber, parseOrderNumber } from "@/lib/format";
-import { releaseExpiredOrders, statusLabels, type OrderStatus } from "@/lib/orders";
+import { orderLabel, releaseExpiredOrders, statusLabels, type OrderStatus } from "@/lib/orders";
 import { requireAdmin } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Orders" };
@@ -17,6 +17,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
   const page = Math.max(1, Number.parseInt(rawPage ?? "1", 10) || 1);
   const filters: (SQL | undefined)[] = [];
   if (status === "refunds") filters.push(eq(orders.refundDue, true));
+  else if (status === "in_person") filters.push(eq(orders.channel, "in_person"));
   else if (Object.hasOwn(statusLabels, status)) filters.push(eq(orders.status, status as OrderStatus));
   const text = q.trim();
   if (text) {
@@ -30,7 +31,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
     <>
       <h1>Orders</h1>
       <form className="mt-5 flex flex-wrap items-end gap-3">
-        <label className="label">Show<select name="status" defaultValue={status} className="field mt-1"><option value="">All orders</option>{Object.entries(statusLabels).map(([k, v]) => <option key={k} value={k}>{v}</option>)}<option value="refunds">Refunds due</option></select></label>
+        <label className="label">Show<select name="status" defaultValue={status} className="field mt-1"><option value="">All orders</option>{Object.entries(statusLabels).map(([k, v]) => <option key={k} value={k}>{v}</option>)}<option value="in_person">Sold in person</option><option value="refunds">Refunds due</option></select></label>
         <label className="label min-w-52 flex-1">Number, name, phone or email<input name="q" type="search" defaultValue={text} className="field mt-1" /></label>
         <button className="btn btn-line mb-1">Search</button>
       </form>
@@ -39,7 +40,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
           <thead><tr><th>Order</th><th>Customer</th><th>Placed</th><th>Status</th><th>Total</th></tr></thead>
           <tbody>
             {list.slice(0, PAGE).map((o) => (
-              <tr key={o.id}><td><Link className="link font-medium" href={`/admin/orders/${o.id}`}>{orderNumber(o.number)}</Link></td><td>{o.name}</td><td className="whitespace-nowrap">{formatDate(o.createdAt, true)}</td><td>{statusLabels[o.status]}{o.refundDue ? <strong className="text-red"> · refund due</strong> : null}</td><td className="whitespace-nowrap">{money(o.total)}</td></tr>
+              <tr key={o.id}><td><Link className="link font-medium" href={`/admin/orders/${o.id}`}>{orderNumber(o.number)}</Link></td><td>{o.name}</td><td className="whitespace-nowrap">{formatDate(o.createdAt, true)}</td><td>{orderLabel(o)}{o.refundDue ? <strong className="text-red"> · refund due</strong> : null}</td><td className="whitespace-nowrap">{money(o.total)}</td></tr>
             ))}
           </tbody>
         </table>

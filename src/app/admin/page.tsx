@@ -1,13 +1,12 @@
 import Link from "next/link";
+import { RangeNav } from "@/components/admin/range-nav";
 import { SalesChart } from "@/components/admin/sales-chart";
-import { ranges, salesReport, todo, type Range } from "@/lib/analytics";
-import { money } from "@/lib/format";
+import { readRange, salesReport, todo } from "@/lib/analytics";
+import { money, paymentNames } from "@/lib/format";
 import { requireAdmin } from "@/lib/session";
 
-const methodNames: Record<string, string> = { mpesa: "M-Pesa", card: "Card", demo: "Test payments" };
-
 function Stat({ label, value, now, before }: { label: string; value: string; now: number; before: number }) {
-  const change = before ? Math.round(((now - before) / before) * 100) : null;
+  const change = before > 0 ? Math.round(((now - before) / before) * 100) : null;
   return (
     <div className="panel">
       <dt className="text-muted">{label}</dt>
@@ -39,7 +38,7 @@ function Bars({ title, rows }: { title: string; rows: { name: string; value: num
 export default async function Dashboard({ searchParams }: { searchParams: Promise<{ days?: string }> }) {
   await requireAdmin();
   const { days } = await searchParams;
-  const range: Range = days && Object.hasOwn(ranges, days) ? (days as Range) : "30";
+  const range = readRange(days);
   const [r, t] = await Promise.all([salesReport(range), todo()]);
   const average = (s: { revenue: number; orders: number }) => (s.orders ? s.revenue / s.orders : 0);
   const jobs = [
@@ -50,13 +49,15 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
     <>
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1>Dashboard</h1>
-        <nav aria-label="Period" className="flex flex-wrap raised gap-1 rounded-md p-1">{Object.entries(ranges).map(([k, v]) => <Link key={k} href={`/admin?days=${k}`} aria-current={k === range ? "true" : undefined} className="grid min-h-11 place-items-center rounded-md px-3 font-semibold aria-[current=true]:text-gold-dark aria-[current=true]:shadow-pressed">{v}</Link>)}</nav>
+        <RangeNav path="/admin" range={range} />
       </div>
       <ul className="mt-5 flex flex-wrap gap-2">
         {jobs.some(([n]) => n) ? jobs.filter(([n]) => n).map(([n, what, href]) => <li key={what}><Link href={href} className="btn btn-small btn-line">{n} {what}</Link></li>) : <li className="text-muted">Nothing is waiting for you.</li>}
       </ul>
-      <dl className="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <dl className="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         <Stat label="Sales" value={money(r.now.revenue)} now={r.now.revenue} before={r.previous.revenue} />
+        <Stat label="Profit on pieces" value={money(r.now.profit)} now={r.now.profit} before={r.previous.profit} />
+        <Stat label="Sold in person" value={money(r.now.inPerson)} now={r.now.inPerson} before={r.previous.inPerson} />
         <Stat label="Paid orders" value={String(r.now.orders)} now={r.now.orders} before={r.previous.orders} />
         <Stat label="Average order" value={money(average(r.now))} now={average(r.now)} before={average(r.previous)} />
         <Stat label="Pieces sold" value={String(r.now.pieces)} now={r.now.pieces} before={r.previous.pieces} />
@@ -65,11 +66,12 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       <div className="mt-4 grid items-start gap-4 xl:grid-cols-2">
         <Bars title="Best sellers" rows={r.top.map((p) => ({ name: p.name, value: p.revenue, note: `${p.pieces} sold` }))} />
         <Bars title="Categories" rows={r.byCategory.map((c) => ({ name: c.name, value: c.revenue }))} />
-        <Bars title="How people paid" rows={r.byMethod.map((m) => ({ name: methodNames[m.provider], value: m.revenue, note: `${m.orders} ${m.orders === 1 ? "order" : "orders"}` }))} />
+        <Bars title="How people paid" rows={r.byMethod.map((m) => ({ name: paymentNames[m.provider], value: m.revenue, note: `${m.orders} ${m.orders === 1 ? "order" : "orders"}` }))} />
         <section className="panel">
           <h2>Good to know</h2>
           <ul className="mt-3 grid gap-2">
-            <li>{r.funnel.placed ? `${r.funnel.paid} of ${r.funnel.placed} orders placed in this period were paid (${Math.round((r.funnel.paid / r.funnel.placed) * 100)}%).` : "No orders were placed in this period."}</li>
+            <li>{r.funnel.placed ? `${r.funnel.paid} of ${r.funnel.placed} online orders placed in this period were paid (${Math.round((r.funnel.paid / r.funnel.placed) * 100)}%).` : "No online orders were placed in this period."}</li>
+            {r.now.noCost ? <li>{r.now.noCost} {r.now.noCost === 1 ? "piece" : "pieces"} sold without a buying cost, so {r.now.noCost === 1 ? "it is" : "they are"} not in the profit. <Link className="link" href="/admin/products?cost=missing">Fill in buying costs</Link></li> : null}
             <li><Link className="link" href="/admin/inventory?low=1">Low stock</Link>: {t.low} sizes or colours are on their last piece or sold out.</li>
             <li><Link className="link" href="/admin/subscribers">Newsletter</Link>: {t.subscribers} signed up.</li>
             {r.codes.map((c) => <li key={c.code}>Code {c.code} was used on {c.orders} {c.orders === 1 ? "order" : "orders"}, for {money(c.discount)} off.</li>)}

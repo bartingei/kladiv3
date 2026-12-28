@@ -18,6 +18,9 @@ export function normalisePhone(input: string): string | null {
   return match ? `254${match[1]}` : null;
 }
 
+/** Every way money can reach the shop. "demo" is the pretend payment of a test shop. */
+export const paymentNames = { mpesa: "M-Pesa", card: "Card", cash: "Cash", demo: "Test payment" } as const;
+
 export const slugify = (text: string) =>
   text.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f']/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 

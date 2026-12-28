@@ -18,7 +18,8 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       <header className="bg-dark text-white lg:min-h-dvh">
         <div className="flex items-center justify-between gap-4 px-4 py-3"><Link href="/admin" className="flex items-end gap-2 font-bold text-white"><Logo className="h-9" hanger="text-gold" /> Admin</Link></div>
         <AdminNav items={[
-          { href: "/admin", label: "Dashboard" }, { href: "/admin/orders", label: "Orders", count: t.toPack + t.toShip + t.refunds }, { href: "/admin/products", label: "Products" },
+          { href: "/admin", label: "Dashboard" }, { href: "/admin/orders", label: "Orders", count: t.toPack + t.toShip + t.refunds }, { href: "/admin/sell", label: "Sell in person" },
+          { href: "/admin/payments", label: "Payments" }, { href: "/admin/profit", label: "Profit" }, { href: "/admin/products", label: "Products" },
           { href: "/admin/inventory", label: "Stock" }, { href: "/admin/promotions", label: "Promotions" }, { href: "/admin/reviews", label: "Reviews", count: t.reviews },
           { href: "/admin/messages", label: "Messages", count: t.messages }, { href: "/admin/subscribers", label: "Newsletter" }, { href: "/admin/activity", label: "Activity" },
         ]} />
