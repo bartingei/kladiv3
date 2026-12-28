@@ -94,6 +94,8 @@ export const products = pgTable("products", {
   compareAtPrice: integer("compare_at_price"),
   /** What the shop paid for one piece. Only for the admin: null means not filled in yet. Never send it to the shop pages. */
   cost: integer("cost"),
+  /** The cost is a guess, not what was really paid. Saving a cost in the admin clears this. */
+  costEstimated: boolean("cost_estimated").notNull().default(false),
   images: jsonb("images").$type<string[]>().notNull().default([]),
   /** Which photo shows each colour, for example { "Navy": "/media/…" }. The photos are also in `images`. */
   colourImages: jsonb("colour_images").$type<Record<string, string>>().notNull().default({}),
@@ -242,6 +244,8 @@ export const orderItems = pgTable("order_items", {
   price: integer("price").notNull(),
   /** The buying cost of one piece when it was sold, so later changes do not rewrite old profit. Null means unknown. */
   cost: integer("cost"),
+  /** Copied from the product. The real cost replaces an estimate on past sales too. */
+  costEstimated: boolean("cost_estimated").notNull().default(false),
   quantity: integer("quantity").notNull(),
 }, (t) => [index().on(t.orderId), index().on(t.productId)]);
 

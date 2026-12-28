@@ -94,7 +94,7 @@ export async function placeOrder(cartId: string, userId: string | null, details:
     }).returning();
     await tx.insert(orderItems).values(lines.map(({ variant, product, quantity }) => ({
       orderId: order.id, productId: product.id, variantId: variant.id, name: product.name, size: variant.size,
-      colour: variant.colour, image: photoFor(product, variant.colour) ?? null, price: product.price, cost: product.cost, quantity,
+      colour: variant.colour, image: photoFor(product, variant.colour) ?? null, price: product.price, cost: product.cost, costEstimated: product.costEstimated, quantity,
     })));
     await moveStock(tx, order.id, lines.map((l) => ({ variantId: l.variant.id, quantity: l.quantity })), -1, "Order placed");
     await tx.insert(orderEvents).values({ orderId: order.id, status: "pending_payment", note: "Order placed" });
@@ -176,7 +176,7 @@ export async function recordInPersonSale(sale: InPersonSale, adminId: string) {
       : [];
     const items = sale.lines.map((line) => {
       if (line.variantId === null)
-        return { productId: null, variantId: null, name: line.name, size: "", colour: "", image: null, price: line.price, cost: line.cost, quantity: line.quantity };
+        return { productId: null, variantId: null, name: line.name, size: "", colour: "", image: null, price: line.price, cost: line.cost, costEstimated: false, quantity: line.quantity };
       const row = found.find((f) => f.variant.id === line.variantId);
       if (!row) throw new UserError("One of those pieces no longer exists. Reload the page and try again.");
       const { variant, product } = row;
@@ -187,7 +187,7 @@ export async function recordInPersonSale(sale: InPersonSale, adminId: string) {
       }
       return {
         productId: product.id, variantId: variant.id, name: product.name, size: variant.size, colour: variant.colour,
-        image: photoFor(product, variant.colour) ?? null, price: line.price, cost: product.cost, quantity: line.quantity,
+        image: photoFor(product, variant.colour) ?? null, price: line.price, cost: product.cost, costEstimated: product.costEstimated, quantity: line.quantity,
       };
     });
     const total = items.reduce((sum, i) => sum + i.price * i.quantity, 0);

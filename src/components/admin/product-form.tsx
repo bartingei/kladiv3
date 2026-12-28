@@ -7,7 +7,7 @@ import { ActionForm, Field } from "@/components/form";
 import { conditions, departments } from "@/config/shop";
 
 type Option = { id: number | null; size: string; colour: string; stock: number; was: number };
-type Product = { id: number; name: string; description: string; brand: string | null; categoryId: number; department: string; condition: string; price: number; compareAtPrice: number | null; cost: number | null; images: string[]; colourImages: Record<string, string>; active: boolean; featured: boolean; variants: Option[] };
+type Product = { id: number; name: string; description: string; brand: string | null; categoryId: number; department: string; condition: string; price: number; compareAtPrice: number | null; cost: number | null; costEstimated: boolean; images: string[]; colourImages: Record<string, string>; active: boolean; featured: boolean; variants: Option[] };
 
 /** Phone photos are often over 5 MB, so they are made smaller before they are sent. */
 async function shrink(file: File): Promise<Blob> {
@@ -86,7 +86,7 @@ export function ProductForm({ product, categories }: { product: Product | null; 
         <Field id="brand" label="Brand (optional)" maxLength={60} defaultValue={product?.brand ?? ""} />
         <Field id="price" label="Price in KSh" type="number" min={1} required defaultValue={product?.price} />
         <Field id="compareAtPrice" label="Old price in KSh (optional)" type="number" min={0} defaultValue={product?.compareAtPrice ?? ""} hint="Fill this in to show the piece as on sale." />
-        <div className="sm:col-span-2"><Field id="cost" label="Buying cost of one piece in KSh (optional)" type="number" min={0} defaultValue={product?.cost ?? ""} hint="What you paid for it. Customers never see this. Pieces already sold keep the cost they had." /></div>
+        <div className="sm:col-span-2"><Field id="cost" label="Buying cost of one piece in KSh (optional)" type="number" min={0} defaultValue={product?.cost ?? ""} hint={product?.costEstimated ? "This is an estimate. Change it to what you really paid. Customers never see this." : "What you paid for it. Customers never see this. Pieces already sold keep the cost they had."} /></div>
         <label className="flex min-h-11 items-center gap-3"><input type="checkbox" name="active" defaultChecked={product?.active ?? true} className="size-5 accent-gold-dark" />Show in the shop</label>
         <label className="flex min-h-11 items-center gap-3"><input type="checkbox" name="featured" defaultChecked={product?.featured} className="size-5 accent-gold-dark" />Put first on the home page</label>
       </section>
