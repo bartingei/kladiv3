@@ -21,6 +21,8 @@ const config: NextConfig = {
   images: {
     localPatterns: [{ pathname: "/images/**" }, { pathname: "/media/**" }],
     formats: ["image/avif", "image/webp"],
+    // Photos never change under the same address, so a resized copy is kept for a month.
+    minimumCacheTTL: 60 * 60 * 24 * 31,
   },
   experimental: { serverActions: { bodySizeLimit: "4mb" } },
   /** Vercel gives the site more than one address. Google sign-in only works on the one in SITE_URL, so pages on the others lead there. */
@@ -41,6 +43,7 @@ const config: NextConfig = {
           { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(self)" },
         ],
       },
+      { source: "/images/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=604800, stale-while-revalidate=2592000" }] },
     ];
   },
 };

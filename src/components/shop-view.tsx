@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { conditions, departments, shop } from "@/config/shop";
-import { activeFilterCount, filterOptions, getCategories, parseFilters, searchProducts, sorts, type RawParams } from "@/lib/catalogue";
+import { filterOptions, getCategories, searchProducts } from "@/lib/cached";
+import { activeFilterCount, parseFilters, sorts, type RawParams } from "@/lib/catalogue";
 import { Filters, SortSelect } from "./filters";
+import { Photo } from "./photo";
 import { ProductGrid } from "./product-card";
 import { SearchForm } from "./search-form";
 
@@ -11,7 +13,7 @@ const plain = (values: string[]) => values.map((value) => ({ value, label: value
 export async function ShopView({ params, category, title }: { params: RawParams; category: string | null; title: string }) {
   const filters = parseFilters(params, category);
   const path = category ? `/shop/${category}` : "/shop";
-  const [{ items, total, pages }, options, categories] = await Promise.all([searchProducts(filters), filterOptions(filters.category), getCategories()]);
+  const [{ items, total, pages }, options, categories] = await Promise.all([searchProducts(filters, category), filterOptions(filters.category, category), getCategories()]);
   const pageHref = (page: number) => {
     const query = new URLSearchParams();
     for (const [key, value] of Object.entries(params)) if (key !== "page") for (const v of [value ?? []].flat()) query.append(key, v);
@@ -21,7 +23,8 @@ export async function ShopView({ params, category, title }: { params: RawParams;
   const count = activeFilterCount(filters);
   return (
     <>
-      <section className="hero hero-shop min-h-[50dvh]">
+      <section className="hero min-h-[50dvh]">
+        <Photo name="shop" first />
         <h1>{filters.q ? <>Results for “{filters.q}”</> : title}</h1>
         <p>Streetwear Essentials, Unmatched Vibes</p>
         <div className="glass-clear mt-6 w-full max-w-xl rounded-lg p-3 lg:hidden"><SearchForm key={filters.q} defaultValue={filters.q} /></div>

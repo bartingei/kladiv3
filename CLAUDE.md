@@ -25,3 +25,9 @@ The shop is the original Kladi site, from the `src` folder of the Kladi 2.0 repo
 - Product photos are shown whole in a square.
 - Different from the original on purpose: pale buttons are darker so their white text can be read, tap targets are at least 44px, and phones get a menu button because the links did not fit.
 - The original's customer quotes, sales figures and team profiles are samples, so they are not in the shop. Do not add them unless the owner says they are real.
+
+## Speed
+
+- Lists that are the same for everyone come from `src/lib/cached.ts`. Anything that changes a product, its stock or a banner has to call `revalidatePath("/", "layout")`, or shoppers see the old list.
+- The big shop photos are the `Photo` component, never a CSS background, so they load first at the top of a page and only when needed further down.
+- Links to products in a list are `ProductLink`, which loads a page ahead only when someone points at it or touches it.

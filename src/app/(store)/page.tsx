@@ -4,11 +4,13 @@ import Image from "next/image";
 import Link from "next/link";
 import { DepartmentFilter } from "@/components/department-filter";
 import { JsonLd } from "@/components/json-ld";
+import { Photo } from "@/components/photo";
 import { ProductGrid } from "@/components/product-card";
 import { SearchForm } from "@/components/search-form";
 import { Slider } from "@/components/slider";
 import { departments, shop } from "@/config/shop";
-import { everythingInStock, lowestPrice, newThisWeek, recommend, saleProducts } from "@/lib/catalogue";
+import { everythingInStock, lowestPrice, newThisWeek, saleProducts } from "@/lib/cached";
+import { recommend } from "@/lib/catalogue";
 import { money } from "@/lib/format";
 import { parseRecent, RECENT_COOKIE } from "@/lib/recent";
 
@@ -26,7 +28,8 @@ export default async function HomePage() {
         "@context": "https://schema.org", "@type": "ClothingStore", name: shop.name, url: shop.url, description: shop.description,
         image: `${shop.url}/images/share.jpg`, currenciesAccepted: "KES", ...(shop.whatsapp ? { telephone: `+${shop.whatsapp}` } : {}),
       }} />
-      <section className="hero hero-store min-h-dvh">
+      <section className="hero min-h-dvh">
+        <Photo name="store" first />
         <h1>Welcome to {shop.name}</h1>
         <p className="max-w-3xl text-xl leading-snug">
           {shop.name} is a place where you can find unique and affordable second-hand clothes, shoes and bags{from ? `, from ${money(from)}` : ""}.
@@ -56,7 +59,8 @@ export default async function HomePage() {
 
       {forYou.length ? <section className="pt-6" aria-label="Because of what you looked at"><Slider label="Because of what you looked at" heading={<h2>Because of what you looked at</h2>}><ProductGrid products={forYou} row /></Slider></section> : null}
       {sale.length ? (
-        <section className="hero-shop photo-band glass-cards mt-10 py-10 text-white" aria-label="On sale">
+        <section className="photo-band glass-cards mt-10 py-10 text-white" aria-label="On sale">
+          <Photo name="shop" />
           <Slider label="On sale" heading={<h2 className="text-gold">On sale</h2>}><div className="text-ink"><ProductGrid products={sale} row /></div></Slider>
           <p className="text-center"><Link href="/shop?sale=1" className="btn btn-line">See the whole sale</Link></p>
         </section>

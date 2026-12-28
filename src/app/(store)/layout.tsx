@@ -1,14 +1,11 @@
-import { and, desc, eq, gt, isNull, lte, or } from "drizzle-orm";
 import Link from "next/link";
 import { after } from "next/server";
 import { Footer, Header, TestStrip } from "@/components/chrome";
 import { ChatButton } from "@/components/chat-button";
 import { Popup } from "@/components/popup";
 import { shop } from "@/config/shop";
-import { db } from "@/db";
-import { banners } from "@/db/schema";
 import { getCart } from "@/lib/cart";
-import { getCategories } from "@/lib/catalogue";
+import { getBanners, getCategories } from "@/lib/cached";
 import { getMenu } from "@/lib/menu";
 import { releaseExpiredSometimes } from "@/lib/orders";
 import { getUser } from "@/lib/session";
@@ -16,12 +13,8 @@ import { whatsappLink } from "@/lib/whatsapp";
 
 export default async function StoreLayout({ children }: { children: React.ReactNode }) {
   after(releaseExpiredSometimes);
-  const now = new Date();
   const [categories, menu, cart, user, live] = await Promise.all([
-    getCategories(), getMenu(), getCart(), getUser(),
-    db.select().from(banners).where(and(
-      eq(banners.active, true), or(isNull(banners.startsAt), lte(banners.startsAt, now)), or(isNull(banners.endsAt), gt(banners.endsAt, now)),
-    )).orderBy(desc(banners.id)),
+    getCategories(), getMenu(), getCart(), getUser(), getBanners(),
   ]);
   const bar = live.find((b) => b.kind === "bar");
   const popup = live.find((b) => b.kind === "popup");

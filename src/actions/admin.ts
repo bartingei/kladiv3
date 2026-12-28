@@ -157,7 +157,7 @@ export async function adjustStock(_: FormState, form: FormData): Promise<FormSta
     }), form);
     await db.transaction((tx) => changeStock(tx, input.variantId, input.stock - input.was, input.reason || "Stock count", admin.id));
     await audit(admin.id, "Changed stock", `Option ${input.variantId}: ${input.was} to ${input.stock}`);
-    revalidatePath("/admin/inventory");
+    revalidatePath("/", "layout");
     return { ok: true, message: "Saved" };
   });
 }
@@ -201,7 +201,8 @@ export async function updateOrder(_: FormState, form: FormData): Promise<FormSta
     }), form);
     await changeOrderStatus(input.orderId, input.status, admin.id, input);
     await audit(admin.id, `Order set to ${statusLabels[input.status]}`, input.orderId);
-    revalidatePath("/admin", "layout");
+    // Cancelling puts the pieces back on sale.
+    revalidatePath("/", "layout");
     return { ok: true, message: `Order is now "${statusLabels[input.status]}".` };
   });
 }
