@@ -30,6 +30,7 @@ To turn the test shop into the real one: fill in the payment and email values, r
 ## Before launch
 
 - **Delivery fees** in `src/config/shop.ts` are placeholders.
+- **Contacts, social links, delivery times and the returns policy** on the test shop are samples (`samples` in `src/config/shop.ts`). They vanish when `TEST_SHOP` is removed. Put the real contacts in the settings, and the real returns policy and delivery times in `src/app/(store)/help/page.tsx`.
 - **The seeded catalogue is sample data.** Names, prices and photos come from Kladi 2.0. Sizes, stock, conditions and old prices are made up. Many photos are brand or stock pictures, so replace them with photos of the real pieces.
 - **Terms, privacy and returns** pages describe what the site does. Have them checked and add your business details.
 - Fill in the Paystack and Resend values. Paystack takes both M-Pesa and cards; the Safaricom values are only for M-Pesa without Paystack. Do one small real payment with each method.

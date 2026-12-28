@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { subscribe } from "@/actions/customer";
-import { departments, shop } from "@/config/shop";
+import { departments, shop, sampleLink, samples } from "@/config/shop";
 import type { getCategories } from "@/lib/catalogue";
 import type { MenuGroup } from "@/lib/menu";
 import { whatsappLink } from "@/lib/whatsapp";
@@ -99,14 +99,14 @@ const footerLink = "inline-flex min-h-11 items-center text-sm text-[#e5e7eb] hov
 
 export function Footer({ signedIn, categories }: { signedIn: boolean; categories: Categories }) {
   const chat = whatsappLink(`Hello ${shop.name}, I have a question.`);
-  const social = [
+  const social = ([
     ["Facebook", shop.social.facebook, <FacebookIcon key="i" />], ["Instagram", shop.social.instagram, <InstagramIcon key="i" />], ["X", shop.social.x, <XIcon key="i" />],
     ["YouTube", shop.social.youtube, <YouTubeIcon key="i" />], ["LinkedIn", shop.social.linkedin, <LinkedInIcon key="i" />], ["TikTok", shop.social.tiktok, <TikTokIcon key="i" />],
-  ].filter(([, href]) => href) as [string, string, ReactNode][];
-  const contact = [
-    ["Business name", shop.name, null], ["Address", shop.address, null], ["Phone number", shop.phone, `tel:${shop.phone.replace(/[^+\d]/g, "")}`],
-    ["WhatsApp", shop.whatsapp && `+${shop.whatsapp}`, chat], ["Email", shop.supportEmail, `mailto:${shop.supportEmail}`],
-  ].filter(([, value]) => value) as [string, string, string | null][];
+  ] as [string, string, ReactNode][]).map(([name, href, icon]) => [name, href || (samples ? sampleLink(name) : ""), icon] as const).filter(([, href]) => href);
+  const contact = ([
+    ["Address", shop.address, null, samples?.address], ["Phone number", shop.phone, `tel:${shop.phone.replace(/[^+\d]/g, "")}`, samples?.phone],
+    ["WhatsApp", shop.whatsapp && `+${shop.whatsapp}`, chat, samples?.whatsapp], ["Email", shop.supportEmail, `mailto:${shop.supportEmail}`, samples?.email],
+  ] as [string, string, string | null, string | undefined][]).filter(([, value, , sample]) => value || sample);
   return (
     <footer className="on-dark text-white">
       <div className="bg-dark py-8">
@@ -131,13 +131,14 @@ export function Footer({ signedIn, categories }: { signedIn: boolean; categories
           <section className="col-span-2">
             <h2 className="mb-2 text-sm uppercase">Contact us</h2>
             <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5 text-sm">
-              {contact.map(([label, value, href]) => <div key={label} className="contents"><dt className="text-[#c9cbd0]">{label}</dt><dd>{href ? <a href={href} className="hover:text-gold hover:underline">{value}</a> : value}</dd></div>)}
+              <div className="contents"><dt className="text-[#c9cbd0]">Business name</dt><dd>{shop.name}</dd></div>
+              {contact.map(([label, value, href, sample]) => <div key={label} className="contents"><dt className="text-[#c9cbd0]">{label}</dt><dd>{!value ? <>{sample} <span className="text-[#c9cbd0]">(sample)</span></> : href ? <a href={href} className="hover:text-gold hover:underline">{value}</a> : value}</dd></div>)}
             </dl>
           </section>
           {social.length ? (
             <section className="col-span-2 lg:col-span-1">
               <h2 className="mb-1 text-sm uppercase">Join us on</h2>
-              <ul className="-ml-3 flex flex-wrap">{social.map(([name, href, icon]) => <li key={name}><a href={href} target="_blank" rel="noopener" aria-label={`${shop.name} on ${name}`} title={`${shop.name} on ${name}`} className="grid size-11 place-items-center text-xl hover:text-gold">{icon}</a></li>)}</ul>
+              <ul className="-ml-3 flex flex-wrap">{social.map(([name, href, icon]) => <li key={name}><a href={href} {...(href.startsWith("http") ? { target: "_blank", rel: "noopener" } : {})} aria-label={`${shop.name} on ${name}`} title={`${shop.name} on ${name}`} className="grid size-11 place-items-center text-xl hover:text-gold">{icon}</a></li>)}</ul>
             </section>
           ) : null}
           <section className="col-span-2 lg:col-span-1">
