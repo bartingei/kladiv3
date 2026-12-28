@@ -61,6 +61,7 @@ const productInput = z.object({
   price: z.coerce.number({ error: "Type a price." }).int().min(1, "Type a price.").max(10_000_000),
   compareAtPrice: optionalInt,
   images: z.string().transform((v) => JSON.parse(v)).pipe(z.array(z.string().regex(/^\/(media|images)\/[\w\-./]+$/)).max(8)),
+  colourImages: z.string().transform((v) => JSON.parse(v)).pipe(z.record(z.string().min(1).max(30), z.string())),
   variants: z.string().transform((v) => JSON.parse(v)).pipe(variantInput),
   active: z.literal("on").optional(),
   featured: z.literal("on").optional(),
@@ -73,7 +74,9 @@ export async function saveProduct(_: FormState, form: FormData): Promise<FormSta
     if (input.compareAtPrice !== null && input.compareAtPrice <= input.price) throw new UserError("The old price must be higher than the price. Leave it empty if there is no sale.");
     const optionKeys = options.map((o) => `${o.size}|${o.colour}`.toLowerCase());
     if (new Set(optionKeys).size !== options.length) throw new UserError("Two options have the same size and colour.");
-    const values = { ...input, brand: input.brand || null, active: input.active === "on", featured: input.featured === "on", updatedAt: new Date() };
+    // Only photos and colours that this product still has.
+    const colourImages = Object.fromEntries(Object.entries(input.colourImages).filter(([colour, src]) => input.images.includes(src) && options.some((o) => o.colour === colour)));
+    const values = { ...input, colourImages, brand: input.brand || null, active: input.active === "on", featured: input.featured === "on", updatedAt: new Date() };
 
     await db.transaction(async (tx) => {
       let target = productId;

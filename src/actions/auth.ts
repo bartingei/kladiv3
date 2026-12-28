@@ -5,7 +5,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { mergeGuestCart } from "@/lib/cart";
-import { auth } from "@/lib/auth";
+import { auth, googleEnabled } from "@/lib/auth";
 import { attempt, UserError, type FormState } from "@/lib/errors";
 import { safePath } from "@/lib/format";
 import { allow, limitByIp } from "@/lib/rate-limit";
@@ -59,6 +59,7 @@ export async function signOut() {
 
 export async function signInWithGoogle(form: FormData) {
   const next = encodeURIComponent(safePath(form.get("next")));
+  if (!googleEnabled) redirect(`/signup?error=google&next=${next}`);
   const { url } = await auth.api.signInSocial({ body: { provider: "google", callbackURL: `/auth/complete?next=${next}`, errorCallbackURL: "/login" }, headers: await headers() });
   if (url) redirect(url);
 }

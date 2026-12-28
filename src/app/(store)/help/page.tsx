@@ -11,7 +11,7 @@ export default function HelpPage() {
       <div className="prose">
         <h1 className="page-title">Delivery, payment and returns</h1>
         <h2 id="delivery">Delivery</h2>
-        <ul>{deliveryOptions.map((d) => <li key={d.id}><strong>{d.label}</strong>: {d.fee ? money(d.fee) : "free"}. {d.note}.</li>)}</ul>
+        <ul>{deliveryOptions.map((d) => <li key={d.id}><strong>{d.label}</strong>: {d.fee ? money(d.fee) : "free"}. {d.note}.</li>)}<li><strong>Pickup stations</strong>: coming soon. For now we deliver to you.</li></ul>
         <p>You can follow your order from the link in your confirmation email, or on the <Link className="link" href="/track">tracking page</Link>.</p>
         <h2 id="payment">Payment</h2>
         <p>With M-Pesa, you get a prompt on your phone and enter your PIN there. With a card, you pay on a secure page run by Paystack. We never see your PIN or your card number.</p>

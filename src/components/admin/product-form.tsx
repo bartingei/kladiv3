@@ -7,7 +7,7 @@ import { ActionForm, Field } from "@/components/form";
 import { conditions, departments } from "@/config/shop";
 
 type Option = { id: number | null; size: string; colour: string; stock: number; was: number };
-type Product = { id: number; name: string; description: string; brand: string | null; categoryId: number; department: string; condition: string; price: number; compareAtPrice: number | null; images: string[]; active: boolean; featured: boolean; variants: Option[] };
+type Product = { id: number; name: string; description: string; brand: string | null; categoryId: number; department: string; condition: string; price: number; compareAtPrice: number | null; images: string[]; colourImages: Record<string, string>; active: boolean; featured: boolean; variants: Option[] };
 
 /** Phone photos are often over 5 MB, so they are made smaller before they are sent. */
 async function shrink(file: File): Promise<Blob> {
@@ -29,6 +29,9 @@ export function ProductForm({ product, categories }: { product: Product | null; 
   const [images, setImages] = useState(product?.images ?? []);
   const [options, setOptions] = useState<(Option & { key: number })[]>((product?.variants ?? [{ id: null, size: "", colour: "", stock: 1, was: 0 }]).map((o, key) => ({ ...o, key })));
   const [nextKey, setNextKey] = useState(options.length);
+  const [colourImages, setColourImages] = useState<Record<string, string>>(product?.colourImages ?? {});
+  const colours = [...new Set(options.map((o) => o.colour.trim()).filter(Boolean))];
+  const showsColour = (src: string, colour: string) => setColourImages((all) => ({ ...Object.fromEntries(Object.entries(all).filter(([c, s]) => s !== src && c !== colour)), ...(colour ? { [colour]: src } : {}) }));
   const [upload, setUpload] = useState<{ busy: boolean; error?: string }>({ busy: false });
   const change = (key: number, part: Partial<Option>) => setOptions((all) => all.map((o) => (o.key === key ? { ...o, ...part } : o)));
 
@@ -49,6 +52,7 @@ export function ProductForm({ product, categories }: { product: Product | null; 
     <ActionForm action={saveProduct} submit={upload.busy ? "Wait for the photos" : "Save product"} className="mt-5 grid max-w-4xl gap-4">
       <input type="hidden" name="id" value={product?.id ?? ""} />
       <input type="hidden" name="images" value={JSON.stringify(images)} />
+      <input type="hidden" name="colourImages" value={JSON.stringify(colourImages)} />
       <input type="hidden" name="variants" value={JSON.stringify(options.map(({ id, size, colour, stock, was }) => ({ id, size, colour, stock, was })))} />
       <section className="panel grid gap-4">
         <h2>Photos</h2>
@@ -60,9 +64,15 @@ export function ProductForm({ product, categories }: { product: Product | null; 
                 {i ? <button type="button" className="link min-h-11" onClick={() => setImages([src, ...images.filter((s) => s !== src)])}>Make first</button> : <span className="grid min-h-11 items-center">First</span>}
                 <button type="button" className="link min-h-11" aria-label={`Remove photo ${i + 1}`} onClick={() => setImages(images.filter((s) => s !== src))}>Remove</button>
               </div>
+              {colours.length > 1 ? (
+                <select aria-label={`Colour in photo ${i + 1}`} value={colours.find((c) => colourImages[c] === src) ?? ""} onChange={(e) => showsColour(src, e.target.value)} className="field px-1! text-sm!">
+                  <option value="">Any colour</option>{colours.map((c) => <option key={c} value={c}>{c}</option>)}
+                </select>
+              ) : null}
             </li>
           ))}
         </ul>
+        {colours.length > 1 ? <p className="text-sm text-muted">Choose the colour under a photo, and the shop shows that photo when a customer picks the colour.</p> : null}
         {images.length < 8 ? <label className="label">Add photos<input type="file" accept="image/*" multiple disabled={upload.busy} className="field mt-1" onChange={(e) => { if (e.target.files?.length) void addPhotos(e.target.files); e.target.value = ""; }} /></label> : null}
         <p aria-live="polite" className="text-sm">{upload.busy ? "Uploading…" : upload.error ? <span className="text-red">{upload.error}</span> : "The first photo shows in the shop. Up to 8."}</p>
       </section>

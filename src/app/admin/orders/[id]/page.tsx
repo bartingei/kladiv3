@@ -49,7 +49,7 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
         <div className="grid gap-4">
           <section className="panel">
             <h2>Customer</h2>
-            <p className="mt-2">{order.name}<br /><a className="link" href={`tel:+${order.phone}`}>+{order.phone}</a><br /><a className="link break-all" href={`mailto:${order.email}`}>{order.email}</a></p>
+            <p className="mt-2">{order.name}<br /><a className="link" href={`tel:+${order.phone}`}>+{order.phone}</a>{order.otherPhone ? <><br /><a className="link" href={`tel:+${order.otherPhone}`}>+{order.otherPhone}</a></> : null}<br /><a className="link break-all" href={`mailto:${order.email}`}>{order.email}</a></p>
             <p className="mt-3"><strong>{deliveryOptions.find((d) => d.id === order.delivery)?.label ?? order.delivery}</strong><br /><span className="whitespace-pre-line">{order.address}</span></p>
             {order.notes ? <p className="mt-3">Note: {order.notes}</p> : null}
             {chat ? <a className="btn btn-line btn-small mt-4" href={chat} target="_blank" rel="noopener">Message on WhatsApp</a> : null}

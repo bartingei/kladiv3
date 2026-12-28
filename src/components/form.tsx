@@ -1,7 +1,8 @@
 "use client";
 
-import { startTransition, useActionState, useEffect, useRef, type ReactNode } from "react";
+import { startTransition, useActionState, useEffect, useRef, useState, type ReactNode } from "react";
 import type { FormState } from "@/lib/errors";
+import { HideIcon, ShowIcon } from "./icons";
 
 type Action = (state: FormState, form: FormData) => Promise<FormState>;
 
@@ -47,10 +48,15 @@ export function FormMessage({ state }: { state: FormState }) {
 }
 
 export function Field({ label, hint, id, ...input }: { label: string; hint?: string; id: string } & React.InputHTMLAttributes<HTMLInputElement>) {
+  const [shown, setShown] = useState(false);
+  const secret = input.type === "password";
   return (
     <div>
       <label className="label" htmlFor={id}>{label}</label>
-      <input id={id} name={id} className="field" aria-describedby={hint ? `${id}-hint` : undefined} {...input} />
+      <div className="relative">
+        <input id={id} name={id} className={`field ${secret ? "pr-12!" : ""}`} aria-describedby={hint ? `${id}-hint` : undefined} {...input} type={secret && shown ? "text" : input.type} />
+        {secret ? <button type="button" onClick={() => setShown(!shown)} aria-label={shown ? "Hide password" : "Show password"} className="absolute inset-y-0 right-0 grid w-12 place-items-center text-muted hover:text-ink">{shown ? <HideIcon /> : <ShowIcon />}</button> : null}
+      </div>
       {hint ? <p id={`${id}-hint`} className="mt-1 text-sm text-muted">{hint}</p> : null}
     </div>
   );

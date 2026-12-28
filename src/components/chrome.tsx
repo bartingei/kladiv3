@@ -85,6 +85,8 @@ export function Header({ menu, cartCount, signedIn, isAdmin }: { menu: MenuGroup
   );
 }
 
+export const TestStrip = () => (shop.isTest ? <p className="bg-dark px-4 py-2 text-center text-sm font-bold text-white">This is a test shop. Nothing here is for sale and no money is taken.</p> : null);
+
 function FooterList({ title, links }: { title: string; links: (readonly [string, string])[] }) {
   return (
     <section>

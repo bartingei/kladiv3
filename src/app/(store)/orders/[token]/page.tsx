@@ -85,7 +85,7 @@ export default async function OrderPage({ params }: { params: Promise<{ token: s
           </dl>
         </section>
         <div className="panel grid content-start gap-6">
-          <section><h2>Delivery</h2><p className="mt-1">{deliveryOptions.find((d) => d.id === order.delivery)?.label}</p>{order.address ? <p className="whitespace-pre-line">{order.address}</p> : null}</section>
+          <section><h2>Delivery</h2><p className="mt-1">{deliveryOptions.find((d) => d.id === order.delivery)?.label ?? "Pick up"}</p>{order.address ? <p className="whitespace-pre-line">{order.address}</p> : null}</section>
           <section><h2>History</h2><ul className="mt-1 grid gap-2">{events.toReversed().map((e) => <li key={e.id}><span className="text-sm text-muted">{formatDate(e.createdAt, true)}</span><br />{e.note || statusLabels[e.status]}</li>)}</ul></section>
           {chat ? <a href={chat} target="_blank" rel="noopener" className="btn btn-line">Ask about this order on WhatsApp</a> : null}
           <p className="text-sm text-muted">Save this page&apos;s address to come back, or use <Link className="link" href="/track">Track an order</Link>.</p>

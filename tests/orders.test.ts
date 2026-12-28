@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { db } from "@/db";
-import { orderEvents, orders, payments, promotions, stockMovements, variants } from "@/db/schema";
+import { orderEvents, orderItems, orders, payments, promotions, stockMovements, variants } from "@/db/schema";
 import { changeOrderStatus, placeOrder, recordPaymentFailure, recordPaymentSuccess, releaseExpiredOrders } from "@/lib/orders";
 import { handleMpesaCallback } from "@/lib/payments";
 import { details, makeCart, makePayment, makeProduct, reset } from "./helpers";
@@ -52,6 +52,13 @@ describe("placing an order", () => {
     expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
     expect(await stockOf(variant.id)).toBe(4);
   });
+});
+
+it("keeps the photo of the chosen colour on the order", async () => {
+  const { variant } = await makeProduct({ images: ["/images/a.jpg", "/images/navy.jpg"], colourImages: { Navy: "/images/navy.jpg" } });
+  await db.update(variants).set({ colour: "Navy" }).where(eq(variants.id, variant.id));
+  const order = await placeOrder(await makeCart([variant.id]), null, details);
+  expect((await db.select().from(orderItems).where(eq(orderItems.orderId, order.id)))[0].image).toBe("/images/navy.jpg");
 });
 
 describe("payments", () => {

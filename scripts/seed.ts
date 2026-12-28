@@ -7,6 +7,12 @@ import { db, pool } from "../src/db";
 import { banners, categories, products, promotions, variants } from "../src/db/schema";
 import { slugify } from "../src/lib/format";
 
+/** Photos of single colours, for the pieces that come in several. Some were made from the one photo the old site had. */
+const colourPhotos: Record<string, string[]> = {
+  "linen-shirt": ["Navy", "White", "Light blue"], joggers: ["Black", "Grey"], "sun-hat": ["Beige", "Grey", "Cream", "Black"], "leather-belt": ["Black", "Brown"], "womens-flats": ["Brown", "Navy", "Black"],
+};
+const colourImagesOf = (image: string) => Object.fromEntries((colourPhotos[image] ?? []).map((c) => [c, `/images/products/colours/${image}-${slugify(c)}.jpg`]));
+
 const cats = ["Jackets", "Tops", "Trousers", "Dresses and skirts", "Shoes", "Bags and accessories", "Sets"] as const;
 type Cat = (typeof cats)[number];
 type Dep = "women" | "men" | "kids" | "unisex";
@@ -77,7 +83,8 @@ async function main() {
       const [product] = await tx.insert(products).values({
         slug: slugify(name), name, price, compareAtPrice: was ?? null, department, condition,
         categoryId: catRows.find((c) => c.name === cat)!.id,
-        images: [`/images/products/${image}.jpg`],
+        images: [`/images/products/${image}.jpg`, ...Object.values(colourImagesOf(image))],
+        colourImages: colourImagesOf(image),
         featured: ["graphic-hoodie", "ankle-boots", "track-jacket", "womens-cardigan", "vintage-jacket", "flannel-shirt", "chino-pants", "unisex-trainers"].includes(image),
         createdAt: new Date(Date.now() - i * 3_600_000),
       }).returning();

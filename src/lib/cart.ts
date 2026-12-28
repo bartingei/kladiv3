@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { cache } from "react";
 import { db } from "@/db";
 import { cartItems, carts, products, promotions, variants } from "@/db/schema";
+import { photoFor } from "./format";
 import { promotionProblem, totals } from "./promotions";
 import { getUser } from "./session";
 
@@ -66,11 +67,11 @@ export async function mergeGuestCart(userId: string) {
 }
 
 export async function loadCart(cartId: string | null, deliveryFee = 0) {
-  const rows = cartId
+  const found = cartId
     ? await db
         .select({
           variantId: variants.id, productId: products.id, slug: products.slug, name: products.name, price: products.price,
-          images: products.images, size: variants.size, colour: variants.colour, quantity: cartItems.quantity,
+          images: products.images, colourImages: products.colourImages, size: variants.size, colour: variants.colour, quantity: cartItems.quantity,
           stock: sql<number>`case when ${products.active} and not ${variants.archived} then ${variants.stock} else 0 end`.mapWith(Number),
         })
         .from(cartItems)
@@ -79,6 +80,7 @@ export async function loadCart(cartId: string | null, deliveryFee = 0) {
         .where(eq(cartItems.cartId, cartId))
         .orderBy(asc(cartItems.addedAt), asc(variants.id))
     : [];
+  const rows = found.map(({ images, colourImages, ...row }) => ({ ...row, image: photoFor({ images, colourImages }, row.colour) ?? null }));
   const subtotal = rows.reduce((sum, r) => sum + r.price * r.quantity, 0);
   const code = cartId ? (await db.select({ code: carts.promoCode }).from(carts).where(eq(carts.id, cartId)))[0]?.code : null;
   const promo = code ? (await db.select().from(promotions).where(eq(promotions.code, code)))[0] : undefined;

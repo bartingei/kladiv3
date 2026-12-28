@@ -4,12 +4,13 @@ import { and, eq, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { db } from "@/db";
-import { cartItems, carts, products, promotions, variants } from "@/db/schema";
+import { cartItems, carts, products, promotions, variants, wishlistItems } from "@/db/schema";
 import { ensureCart, currentCartId, loadCart } from "@/lib/cart";
 import { attempt, UserError, type FormState } from "@/lib/errors";
 import { releaseExpiredSometimes } from "@/lib/orders";
 import { normaliseCode, promotionProblem } from "@/lib/promotions";
 import { limitByIp } from "@/lib/rate-limit";
+import { requireUser } from "@/lib/session";
 
 const id = z.coerce.number().int().positive();
 
@@ -63,6 +64,7 @@ export async function applyCode(_: FormState, form: FormData): Promise<FormState
     if (problem) throw new UserError(problem);
     await db.update(carts).set({ promoCode: code }).where(eq(carts.id, cartId));
     revalidatePath("/cart");
+    revalidatePath("/checkout");
     return { ok: true, message: `${code} applied.` };
   });
 }
@@ -71,4 +73,19 @@ export async function removeCode() {
   const cartId = await currentCartId();
   if (cartId) await db.update(carts).set({ promoCode: null }).where(eq(carts.id, cartId));
   revalidatePath("/cart");
+  revalidatePath("/checkout");
+}
+
+/** Moves a piece from the cart to the wish list. Visitors are asked to sign in first. */
+export async function saveForLater(form: FormData) {
+  const user = await requireUser("/cart");
+  const variantId = id.parse(form.get("variantId"));
+  const cartId = await currentCartId();
+  if (!cartId) return;
+  const line = and(eq(cartItems.cartId, cartId), eq(cartItems.variantId, variantId));
+  const [found] = await db.select({ productId: variants.productId }).from(cartItems).innerJoin(variants, eq(variants.id, cartItems.variantId)).where(line);
+  if (!found) return;
+  await db.insert(wishlistItems).values({ userId: user.id, productId: found.productId }).onConflictDoNothing();
+  await db.delete(cartItems).where(line);
+  revalidatePath("/", "layout");
 }

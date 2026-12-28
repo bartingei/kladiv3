@@ -3,7 +3,11 @@
 The shop is the original Kladi site, from the `src` folder of the Kladi 2.0 repository (its colours, type, photos and layout) with neumorphic surfaces. The owner asked for both, so check new pages against it (`Home`, `Shop`, `Cart`, `Contact`, `Login`, `LandingPage`) and do not bring in another style.
 
 - Tokens and shared classes are in `src/app/globals.css`, starting from the original values.
-- Arial everywhere. Photo headings use Franklin Gothic or Arial Narrow, in capitals.
+- Figtree everywhere (`src/app/fonts`, the owner asked for a better font than the original Arial). Only photo headings are in capitals. All text needs a contrast of at least 4.5 to 1.
+- All items are on one page: the home page lists everything in stock and `/shop` has no page numbers. Do not bring back "View more".
+- Colours: a product keeps one photo per colour in `colourImages`. Only colours in stock can be picked, and picking one changes the photo.
+- Checkout follows Jumia (delivery details, then payment, with the summary beside them) and has its own quiet header. There are no pickup stations: the map works but says they are coming soon. Never show made-up stations.
+- Sign-up and login: a photo beside the form, Google first, then email.
 - The logo is `Logo` in `src/components/logo.tsx`: the name in rounded lines, with a clothes hanger for the A. The browser tab icon (`src/app/icon.svg`) is the hanger alone.
 - The header (search bar, Account and Help lists, a row of departments that open lists on hover) and the footer (link columns) follow Jumia's layout, at the owner's request. The lists come from `src/lib/menu.ts` and only offer what is in stock. On phones they are in the menu sheet.
 - Footer contacts and social icons come from `src/config/shop.ts` and stay hidden until they are set. Do not make up links or addresses.

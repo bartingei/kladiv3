@@ -2,24 +2,25 @@
 
 /* The original Kladi site (Kladi 2.0) in soft, neumorphic surfaces: everything is one pale grey, raised or pressed by a light and a dark shadow. See CLAUDE.md. */
 @theme {
-  --font-sans: Arial, Helvetica, sans-serif;
-  --font-hero: "Franklin Gothic Medium", "Arial Narrow", Arial, sans-serif;
+  --font-sans: var(--font-figtree), Arial, Helvetica, sans-serif;
+  --font-hero: var(--font-sans);
   --color-*: initial;
   --color-white: #ffffff;
   --color-ground: #e8eaee;
   --color-line: #c8ccd4;
   --color-edge: #858b95;
-  --color-ink: #111111;
-  --color-muted: #50545b;
+  --color-ink: #1a1d23;
+  --color-muted: #4a4f59;
   --color-dark: #333333;
   --color-gold: rgb(223, 165, 19);
-  --color-gold-dark: rgb(146, 105, 8);
-  --color-price: rgb(132, 94, 6);
-  --color-green: rgb(32, 165, 89);
-  --color-green-dark: rgb(24, 124, 66);
-    --color-indigo: #4f46e5;
+  --color-gold-dark: #855800;
+  --color-price: #7a5000;
+  --color-green: #157f3f;
+  --color-green-dark: #0f6531;
+  --color-green-soft: #d6ecdd;
+  --color-indigo: #4f46e5;
   --color-indigo-dark: #4338ca;
-  --color-red: #c62828;
+  --color-red: #b71f1f;
   --color-red-soft: #f6dfe0;
   --radius-*: initial;
   --radius-sm: 5px;
@@ -36,8 +37,8 @@
 
 @layer base {
   html { color-scheme: light; -webkit-text-size-adjust: 100%; scroll-padding-top: 5rem; }
-  body { background: var(--color-ground); color: var(--color-ink); font-family: var(--font-sans); font-size: 1rem; line-height: 1.4; }
-  h1, h2, h3 { font-weight: 700; line-height: 1.2; text-wrap: balance; }
+  body { background: var(--color-ground); color: var(--color-ink); font-family: var(--font-sans); font-size: 1rem; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+  h1, h2, h3 { font-weight: 750; line-height: 1.2; letter-spacing: -.012em; text-wrap: balance; }
   h1 { font-size: 2rem; }
   h2 { font-size: 1.5rem; }
   h3 { font-size: 1.17rem; }
@@ -61,22 +62,20 @@
 @layer components {
   /* Photos behind a dark fade, with the gold name on top. */
   .hero { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 3rem 1.25rem; color: #fff; background: linear-gradient(rgba(0, 0, 0, .8), rgba(0, 0, 0, .4)), var(--photo-phone) center / cover no-repeat; }
-  .hero h1 { padding: 1.25rem; color: var(--color-gold); font-family: var(--font-hero); font-size: 3rem; text-align: center; text-transform: uppercase; text-shadow: 2px 2px 10px rgba(0, 0, 0, .5); }
+  .hero h1 { padding: 1.25rem; color: var(--color-gold); font-family: var(--font-hero); font-size: clamp(2.25rem, 6vw, 3.5rem); font-weight: 800; letter-spacing: 0; text-align: center; text-transform: uppercase; text-shadow: 2px 2px 10px rgba(0, 0, 0, .5); }
   .hero-store { --photo: url("/images/store.webp"); --photo-phone: url("/images/store-phone.webp"); }
   .hero-shop { --photo: url("/images/shop.webp"); --photo-phone: url("/images/shop-phone.webp"); }
-  .hero-cart { --photo: url("/images/cart.webp"); --photo-phone: url("/images/cart-phone.webp"); background-image: linear-gradient(rgba(0, 0, 0, .7), rgba(0, 0, 0, .7)), var(--photo-phone); }
   @media (min-width: 48rem) {
     .hero { background-image: linear-gradient(rgba(0, 0, 0, .8), rgba(0, 0, 0, .4)), var(--photo); }
-    .hero-cart { background-image: linear-gradient(rgba(0, 0, 0, .7), rgba(0, 0, 0, .7)), var(--photo); }
   }
 
   /* A photo strip across the page. */
   .photo-band { background: linear-gradient(rgba(0, 0, 0, .65), rgba(0, 0, 0, .65)), var(--photo-phone) center / cover no-repeat; }
   @media (min-width: 48rem) { .photo-band { background-image: linear-gradient(rgba(0, 0, 0, .65), rgba(0, 0, 0, .65)), var(--photo) } }
 
-  .page-title { margin-bottom: 1.875rem; color: var(--color-gold-dark); font-size: clamp(2rem, 5vw, 2.5rem); text-align: center; text-transform: uppercase; }
+  .page-title { margin-bottom: 1.875rem; color: var(--color-gold-dark); font-size: clamp(2rem, 5vw, 2.5rem); text-align: center; }
 
-  .btn { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 2.75rem; padding: .5rem 1.25rem; border-radius: var(--radius-md); color: #fff; font-size: .9375rem; font-weight: 700; text-align: center; text-transform: uppercase; box-shadow: var(--shadow-soft), inset 1px 1px 1px rgba(255, 255, 255, .35); transition: background-color .2s ease, box-shadow .2s ease; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 2.75rem; padding: .5rem 1.25rem; border-radius: var(--radius-md); color: #fff; font-size: 1rem; font-weight: 650; text-align: center; box-shadow: var(--shadow-soft), inset 1px 1px 1px rgba(255, 255, 255, .35); transition: background-color .2s ease, box-shadow .2s ease; }
   .btn:active:not(:disabled) { box-shadow: inset 4px 4px 8px rgba(0, 0, 0, .3), inset -3px -3px 7px rgba(255, 255, 255, .15); }
   .btn:disabled { background: var(--color-ground); color: var(--color-muted); box-shadow: var(--shadow-pressed); }
   .btn-buy { background: var(--color-green); }
@@ -86,10 +85,12 @@
   .btn-line:active:not(:disabled), .btn-line[aria-pressed="true"] { box-shadow: var(--shadow-pressed); }
   .btn-send { background: var(--color-indigo); }
   .btn-send:hover:not(:disabled) { background: var(--color-indigo-dark); }
-  .btn-small { font-size: .8125rem; padding-inline: .875rem; }
-  .field { display: block; width: 100%; min-height: 2.875rem; padding: .625rem .75rem; background: var(--color-ground); color: #111; border: 1px solid var(--color-edge); box-shadow: var(--shadow-pressed); border-radius: var(--radius-md); font-size: 1rem; font-weight: 400; }
+  .btn-plain { background: #fff; color: var(--color-ink); border: 1px solid var(--color-edge); box-shadow: none; }
+  .btn-plain:hover:not(:disabled) { background: #f4f5f7; }
+  .btn-small { font-size: .9375rem; padding-inline: .875rem; }
+  .field { display: block; width: 100%; min-height: 2.875rem; padding: .625rem .75rem; background: var(--color-ground); color: var(--color-ink); border: 1px solid var(--color-edge); box-shadow: var(--shadow-pressed); border-radius: var(--radius-md); font-size: 1rem; font-weight: 400; }
   textarea.field { min-height: 7rem; }
-  .label { display: block; margin-bottom: .5rem; font-size: .95rem; font-weight: 600; }
+  .label { display: block; margin-bottom: .375rem; font-size: .9375rem; font-weight: 600; }
   .link { text-decoration: underline; text-underline-offset: 3px; }
   .link:hover { color: var(--color-gold-dark); }
   .panel { padding: 1.25rem; background: var(--color-ground); border-radius: var(--radius-lg); box-shadow: var(--shadow-raised); }
@@ -117,11 +118,8 @@
   .card { display: flex; flex-direction: column; overflow: hidden; background: var(--color-ground); border-radius: var(--radius-lg); box-shadow: var(--shadow-raised); transition: transform .25s ease, box-shadow .25s ease; }
   .card:hover { transform: translateY(-4px); box-shadow: var(--shadow-lift); }
 
-  /* Forms on the see-through box over the cart photo. */
-  .auth { width: 100%; max-width: 25rem; padding: 1.875rem 1.5rem; color: #fff; background: rgba(60, 60, 60, .45); backdrop-filter: blur(35px); border: 1px solid rgba(255, 255, 255, .22); border-radius: var(--radius-lg); box-shadow: 5px 5px 15px rgba(0, 0, 0, .5); }
-  .auth h1 { padding: 0 0 1.5rem; color: #fff; font-family: var(--font-sans); font-size: 1.5rem; text-align: center; text-transform: none; text-shadow: none; }
-  .auth .text-muted { color: #e2e2e2; }
-  .auth .link:hover { color: rgb(150, 197, 255); }
+  /* The list of all items, narrowed to one person by DepartmentFilter. */
+  [data-show="women"] [data-for]:not([data-for~="women"]), [data-show="men"] [data-for]:not([data-for~="men"]), [data-show="kids"] [data-for]:not([data-for~="kids"]) { display: none; }
 
   /* Over photos and dark areas the soft shadows do not work, so things there are glass or flat. */
   .glass-cards .card { background: rgba(240, 242, 245, .86); backdrop-filter: blur(14px) saturate(1.4); border: 1px solid rgba(255, 255, 255, .6); box-shadow: 0 6px 20px rgba(0, 0, 0, .3); }
@@ -129,7 +127,7 @@
   :is(.hero, .photo-band, .on-dark, dialog, .buy-bar) .btn { box-shadow: none; }
   :is(.hero, .photo-band, .on-dark, dialog, .buy-bar) .field { background: #fff; border-color: transparent; box-shadow: none; }
   :is(.hero, .photo-band, .on-dark) .btn-line { background: var(--color-gold-dark); color: #fff; }
-  :is(.hero, .photo-band, .on-dark) .btn-line:hover:not(:disabled) { background: rgb(120, 86, 6); color: #fff; }
+  :is(.hero, .photo-band, .on-dark) .btn-line:hover:not(:disabled) { background: #6b4700; color: #fff; }
   .photo-band .knob { background: rgba(255, 255, 255, .85); box-shadow: none; }
   .photo-band .knob:disabled { opacity: .5; }
   /* Room for the buy bar on phones, so it never covers the end of the page. */

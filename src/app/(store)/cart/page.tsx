@@ -24,7 +24,7 @@ export default async function CartPage() {
         <div className="grid gap-8 lg:grid-cols-[2fr_1fr]">
           <ul className="grid content-start gap-5">{cart.items.map((line) => <CartLine key={line.variantId} line={line} />)}</ul>
           <aside className="panel self-start" aria-label="Summary">
-            <h2>Order Summary</h2>
+            <h2>Order summary</h2>
             {cart.promoCode ? (
               <div className="mb-4 flex items-center justify-between gap-3">
                 <p>{cart.promoProblem ? <span className="text-red">{cart.promoCode}: {cart.promoProblem}</span> : <>Code <strong>{cart.promoCode}</strong>{cart.promo?.type === "free_delivery" ? ": free delivery" : ""}</>}</p>
@@ -35,7 +35,7 @@ export default async function CartPage() {
                 <div className="min-w-0 flex-1"><label className="label" htmlFor="code">Discount code</label><input id="code" name="code" className="field uppercase" autoComplete="off" autoCapitalize="characters" maxLength={40} /></div>
               </ActionForm>
             )}
-            <dl className="grid grid-cols-[1fr_auto] gap-y-2 border-t border-line pt-4 tabular-nums">
+            <dl className="grid grid-cols-[1fr_auto] gap-y-2 border-t border-line pt-4 tabular-nums [&>dd]:text-right">
               <dt>Subtotal</dt><dd>{money(cart.subtotal)}</dd>
               {cart.discount ? <><dt>Discount</dt><dd>-{money(cart.discount)}</dd></> : null}
               <dt className="text-lg font-bold">Total before delivery</dt><dd className="text-lg font-bold">{money(cart.total)}</dd>

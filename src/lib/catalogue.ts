@@ -4,7 +4,8 @@ import { conditions, departments, type Condition, type Department } from "@/conf
 import { db } from "@/db";
 import { categories, orderItems, orders, products, reviews, user, variants, wishlistItems } from "@/db/schema";
 
-export const PAGE_SIZE = 24;
+/** Everything is on one page. This only stops one page from growing without end. */
+export const PAGE_SIZE = 500;
 export const sorts = {
   newest: "Newest first",
   "price-low": "Price: low to high",
@@ -57,15 +58,16 @@ const onSale = sql`${products.compareAtPrice} > ${products.price}`;
 
 const cardFields = {
   id: products.id, slug: products.slug, name: products.name, brand: products.brand, price: products.price,
-  compareAtPrice: products.compareAtPrice, images: products.images, condition: products.condition,
+  compareAtPrice: products.compareAtPrice, images: products.images, colourImages: products.colourImages, department: products.department, condition: products.condition,
   ratingAverage: products.ratingAverage, ratingCount: products.ratingCount, stock: inStock,
   sizes: sql<string[]>`(select coalesce(array_agg(distinct v.size), '{}') from ${variants} v where v.product_id = ${productId} and v.stock > 0 and not v.archived)`,
+  colours: sql<string[]>`(select coalesce(array_agg(distinct v.colour order by v.colour), '{}') from ${variants} v where v.product_id = ${productId} and v.stock > 0 and not v.archived and v.colour <> '')`,
   /** The option to put in the cart straight from the card, when there is only one to choose. */
   onlyVariantId: sql<number | null>`(select case when count(*) = 1 then min(v.id) end from ${variants} v where v.product_id = ${productId} and v.stock > 0 and not v.archived)`,
 };
 export type ProductCard = {
-  id: number; slug: string; name: string; brand: string | null; price: number; compareAtPrice: number | null; images: string[];
-  condition: Condition; ratingAverage: number; ratingCount: number; stock: number; sizes: string[]; onlyVariantId: number | null;
+  id: number; slug: string; name: string; brand: string | null; price: number; compareAtPrice: number | null; images: string[]; colourImages: Record<string, string>; department: Department;
+  condition: Condition; ratingAverage: number; ratingCount: number; stock: number; sizes: string[]; colours: string[]; onlyVariantId: number | null;
 };
 
 function conditionsFor(f: Filters): SQL[] {
@@ -150,9 +152,9 @@ const listProducts = (where: SQL | undefined, order: SQL[], limit: number) =>
   db.select(cardFields).from(products).where(and(eq(products.active, true), sql`${inStock} > 0`, where))
     .orderBy(...order, desc(products.id)).limit(limit) as Promise<ProductCard[]>;
 
+/** Everything that can be bought now, with the featured pieces first. */
+export const everythingInStock = () => newArrivals(PAGE_SIZE);
 export const newArrivals = (limit: number) => listProducts(undefined, [desc(products.featured), desc(products.createdAt)], limit);
-const forDepartment = (d: Department) => inArray(products.department, d === "women" || d === "men" ? [d, "unisex"] : [d]);
-export const featuredFor = (department: Department, limit: number) => listProducts(forDepartment(department), [desc(products.featured), desc(products.createdAt)], limit);
 
 /** Pieces added in the last seven days that can still be bought. */
 export async function newThisWeek(limit: number) {

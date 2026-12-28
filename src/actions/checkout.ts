@@ -24,6 +24,11 @@ const checkoutSchema = z.object({
   name: z.string().trim().min(2, "Type your full name.").max(100),
   email: z.email("Type an email address like name@example.com.").max(200).transform((e) => e.toLowerCase()),
   phone,
+  otherPhone: z.string().trim().max(20).default("").transform((v, ctx) => {
+    const normal = v && normalisePhone(v);
+    if (normal === null) ctx.addIssue({ code: "custom", message: "The additional phone number is not a Kenyan mobile number." });
+    return normal ?? "";
+  }),
   delivery: z.enum(deliveryIds, { error: "Choose a delivery option." }),
   address: z.string().trim().max(500).default(""),
   notes: z.string().trim().max(500).default(""),

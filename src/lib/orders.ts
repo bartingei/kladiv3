@@ -7,7 +7,7 @@ import {
 } from "@/db/schema";
 import { orderConfirmationEmail, orderUrl, sendEmail, simpleEmail } from "./email";
 import { UserError } from "./errors";
-import { money, orderNumber, variantLabel } from "./format";
+import { money, orderNumber, photoFor, variantLabel } from "./format";
 import { promotionProblem, totals } from "./promotions";
 
 export type Order = typeof orders.$inferSelect;
@@ -33,7 +33,7 @@ export const nextStatuses: Record<OrderStatus, OrderStatus[]> = {
 };
 
 export type CheckoutDetails = {
-  name: string; email: string; phone: string; delivery: DeliveryId; address: string; notes: string;
+  name: string; email: string; phone: string; otherPhone?: string; delivery: DeliveryId; address: string; notes: string;
 };
 
 /**
@@ -86,7 +86,7 @@ export async function placeOrder(cartId: string, userId: string | null, details:
     }).returning();
     await tx.insert(orderItems).values(lines.map(({ variant, product, quantity }) => ({
       orderId: order.id, productId: product.id, variantId: variant.id, name: product.name, size: variant.size,
-      colour: variant.colour, image: product.images[0] ?? null, price: product.price, quantity,
+      colour: variant.colour, image: photoFor(product, variant.colour) ?? null, price: product.price, quantity,
     })));
     await moveStock(tx, order.id, lines.map((l) => ({ variantId: l.variant.id, quantity: l.quantity })), -1, "Order placed");
     await tx.insert(orderEvents).values({ orderId: order.id, status: "pending_payment", note: "Order placed" });

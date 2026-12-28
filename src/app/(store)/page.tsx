@@ -2,13 +2,13 @@ import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import Image from "next/image";
 import Link from "next/link";
+import { DepartmentFilter } from "@/components/department-filter";
 import { JsonLd } from "@/components/json-ld";
 import { ProductGrid } from "@/components/product-card";
 import { SearchForm } from "@/components/search-form";
 import { Slider } from "@/components/slider";
-import { Tabs } from "@/components/tabs";
 import { departments, shop } from "@/config/shop";
-import { featuredFor, lowestPrice, newArrivals, newThisWeek, recommend, saleProducts } from "@/lib/catalogue";
+import { everythingInStock, lowestPrice, newThisWeek, recommend, saleProducts } from "@/lib/catalogue";
 import { money } from "@/lib/format";
 import { parseRecent, RECENT_COOKIE } from "@/lib/recent";
 
@@ -19,7 +19,7 @@ const gallery = [4, 1, 2, 5, 6, 7, 8, 9];
 
 export default async function HomePage() {
   const recent = parseRecent((await cookies()).get(RECENT_COOKIE)?.value);
-  const [from, arrivals, week, sale, forYou, ...byPerson] = await Promise.all([lowestPrice(), newArrivals(4), newThisWeek(12), saleProducts(10), recommend(recent, 10), ...people.map((d) => featuredFor(d, 4))]);
+  const [from, everything, week, sale, forYou] = await Promise.all([lowestPrice(), everythingInStock(), newThisWeek(12), saleProducts(10), recommend(recent, 10)] );
   return (
     <>
       <JsonLd data={{
@@ -37,29 +37,27 @@ export default async function HomePage() {
           <nav aria-label="Shop for" className="grid grid-cols-3 gap-2">
             {people.map((d) => <Link key={d} href={`/shop?department=${d}`} className="chip chip-clear justify-center">{departments[d]}</Link>)}
           </nav>
-          <Link href="/shop" className="btn btn-line">Shop Now</Link>
+          <a href="#items" className="btn btn-line">See all items</a>
         </div>
       </section>
 
-      <section className="pt-10" aria-labelledby="featured">
-        <h2 id="featured" className="text-center">Featured Items</h2>
-        <Tabs label="Show featured items for" tabs={[
-          { name: "All", content: <ProductGrid products={arrivals}><ViewMore href="/shop" /></ProductGrid> },
-          ...people.map((d, i) => ({ name: departments[d], content: <ProductGrid products={byPerson[i]}><ViewMore href={`/shop?department=${d}`} /></ProductGrid> })).filter((_, i) => byPerson[i].length),
-        ]} />
-      </section>
-
-      {week.items.length ? (
+      {/* Right after opening, everything is new, and then the list below says it all. */}
+      {week.items.length && week.total < everything.length ? (
         <section className="pt-10" aria-label="New this week">
-          <Slider label="New this week" heading={<h2>New This Week <span className="ml-1 inline-grid h-6 min-w-6 place-items-center rounded-full bg-gold px-1.5 align-middle text-sm text-ink">{week.total}<span className="sr-only"> pieces</span></span></h2>}>
+          <Slider label="New this week" heading={<h2>New this week <span className="ml-1 inline-grid h-6 min-w-6 place-items-center rounded-full bg-gold px-1.5 align-middle text-sm text-ink">{week.total}<span className="sr-only"> pieces</span></span></h2>}>
             <ProductGrid products={week.items} row />
           </Slider>
         </section>
       ) : null}
+      <section id="items" className="scroll-mt-20 pt-10" aria-labelledby="all-items">
+        <h2 id="all-items" className="text-center text-[2rem]">All items</h2>
+        <DepartmentFilter options={people.filter((d) => everything.some((p) => p.department === d)).map((d) => ({ value: d, label: departments[d] }))}><ProductGrid products={everything} /></DepartmentFilter>
+      </section>
+
       {forYou.length ? <section className="pt-6" aria-label="Because of what you looked at"><Slider label="Because of what you looked at" heading={<h2>Because of what you looked at</h2>}><ProductGrid products={forYou} row /></Slider></section> : null}
       {sale.length ? (
         <section className="hero-shop photo-band glass-cards mt-10 py-10 text-white" aria-label="On sale">
-          <Slider label="On sale" heading={<h2 className="text-gold">On Sale</h2>}><div className="text-ink"><ProductGrid products={sale} row /></div></Slider>
+          <Slider label="On sale" heading={<h2 className="text-gold">On sale</h2>}><div className="text-ink"><ProductGrid products={sale} row /></div></Slider>
           <p className="text-center"><Link href="/shop?sale=1" className="btn btn-line">See the whole sale</Link></p>
         </section>
       ) : null}
@@ -76,17 +74,5 @@ export default async function HomePage() {
         </ul>
       </section>
     </>
-  );
-}
-
-function ViewMore({ href }: { href: string }) {
-  return (
-    <li className="card relative">
-      <div className="p-3"><div className="well"><Image src="/images/share.jpg" alt="" fill sizes="(min-width: 768px) 280px, 90vw" className="object-contain" /></div></div>
-      <div className="flex flex-1 flex-col gap-2.5 px-4 pb-[1.125rem] pt-3.5">
-        <h3 className="text-[0.9375rem]">View More</h3>
-        <Link href={href} className="btn btn-buy btn-small mt-auto after:absolute after:inset-0">Shop</Link>
-      </div>
-    </li>
   );
 }

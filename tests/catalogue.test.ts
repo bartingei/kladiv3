@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { db } from "@/db";
 import { variants } from "@/db/schema";
-import { filterOptions, getCategories, newArrivals, parseFilters, recommend, reviewState, searchProducts } from "@/lib/catalogue";
+import { everythingInStock, filterOptions, getCategories, newArrivals, parseFilters, recommend, reviewState, searchProducts } from "@/lib/catalogue";
 import { placeOrder, recordPaymentSuccess } from "@/lib/orders";
 import { eq } from "drizzle-orm";
 import { user } from "@/db/schema";
@@ -44,6 +44,15 @@ describe("search, filters and sorting", () => {
     expect(arrivals).toHaveLength(3);
     expect(arrivals.find((p) => p.name === "Denim Jacket")).toMatchObject({ stock: 2, sizes: ["L", "M"] });
     expect((await getCategories()).find((c) => c.slug === "jackets")?.count).toBe(2);
+  });
+  it("lists every product on one page, with only the colours that are in stock", async () => {
+    for (let i = 0; i < 30; i++) await makeProduct();
+    const { items, pages } = await searchProducts(parseFilters({}));
+    expect([items.length, pages]).toEqual([34, 1]);
+    const { product, variant } = await makeProduct({ name: "Two Tone" });
+    await db.update(variants).set({ colour: "Navy" }).where(eq(variants.id, variant.id));
+    await db.insert(variants).values({ productId: product.id, size: "M", colour: "White", sku: "gone", stock: 0 });
+    expect((await everythingInStock()).find((p) => p.name === "Two Tone")).toMatchObject({ colours: ["Navy"] });
   });
   it("ignores nonsense in the address", () => {
     expect(parseFilters({ sort: "constructor", department: "toString", min: "-5", page: "x" })).toMatchObject({ sort: "newest", department: [], min: null, page: 1 });

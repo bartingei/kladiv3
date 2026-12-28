@@ -93,6 +93,8 @@ export const products = pgTable("products", {
   /** The earlier price. When it is above `price`, the product shows as on sale. */
   compareAtPrice: integer("compare_at_price"),
   images: jsonb("images").$type<string[]>().notNull().default([]),
+  /** Which photo shows each colour, for example { "Navy": "/media/…" }. The photos are also in `images`. */
+  colourImages: jsonb("colour_images").$type<Record<string, string>>().notNull().default({}),
   active: boolean("active").notNull().default(true),
   featured: boolean("featured").notNull().default(false),
   ratingAverage: real("rating_average").notNull().default(0),
@@ -203,6 +205,7 @@ export const orders = pgTable("orders", {
   name: text("name").notNull(),
   email: text("email").notNull(),
   phone: text("phone").notNull(),
+  otherPhone: text("other_phone").notNull().default(""),
   delivery: text("delivery").notNull(),
   address: text("address").notNull().default(""),
   notes: text("notes").notNull().default(""),

@@ -28,6 +28,9 @@ export const parseOrderNumber = (text: string) => {
 };
 
 export const variantLabel = (v: { size: string; colour: string }) => [v.size, v.colour].filter(Boolean).join(", ");
+/** The photo of a colour, or the first photo when that colour has none of its own. */
+export const photoFor = (p: { images: string[]; colourImages: Record<string, string> }, colour: string | null): string | undefined =>
+  (colour ? p.colourImages[colour] : undefined) ?? p.images[0];
 export const discountPercent = (price: number, was: number | null) =>
   was && was > price ? Math.round((1 - price / was) * 100) : 0;
 

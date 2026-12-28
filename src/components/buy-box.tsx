@@ -4,31 +4,36 @@ import Link from "next/link";
 import { startTransition, useActionState, useEffect, useRef, useState } from "react";
 import { addToCart } from "@/actions/cart";
 import { RECENT_COOKIE, parseRecent } from "@/lib/recent";
+import { Counter } from "./counter";
 import { FormMessage } from "./form";
 import { CartIcon } from "./icons";
 import { Swatch } from "./swatch";
 
-type Variant = { id: number; size: string; colour: string; stock: number };
+export type Variant = { id: number; size: string; colour: string; stock: number };
 
-function Choice({ legend, values, value, onPick, available }: { legend: string; values: string[]; value: string | null; onPick: (v: string) => void; available: (v: string) => boolean }) {
+function Choice({ legend, values, value, onPick, available, dots = false }: { legend: string; values: string[]; value: string | null; onPick: (v: string) => void; available: (v: string) => boolean; dots?: boolean }) {
   return (
     <fieldset>
-      <legend className="mb-2 font-bold">{legend}{value ? `: ${value}` : ""}</legend>
+      <legend className="mb-2 font-bold">{legend}{value ? <span className="font-normal">: {value}</span> : null}</legend>
       <div className="flex flex-wrap gap-3">
-        {values.map((v) => (
-          <label key={v} className={`option inline-flex min-h-12 min-w-12 items-center justify-center px-3 ${available(v) ? "" : "text-muted line-through"}`}>
-            <input type="radio" name={legend} value={v} checked={value === v} onChange={() => onPick(v)} className="sr-only" />
-            {legend === "Colour" ? <Swatch colour={v} /> : null}{v}{available(v) ? null : <span className="sr-only"> (sold out)</span>}
-          </label>
-        ))}
+        {values.map((v) => {
+          const on = available(v);
+          return (
+            <label key={v} title={on ? v : `${v} (sold out)`} className={`option inline-flex min-h-12 min-w-12 items-center justify-center ${dots ? "" : "px-3"} ${on ? "" : "cursor-not-allowed! text-muted line-through shadow-none!"}`}>
+              <input type="radio" name={legend} value={v} checked={value === v} disabled={!on} onChange={() => onPick(v)} className="sr-only" />
+              {dots ? <span className={`relative ${on ? "" : "opacity-40 after:absolute after:inset-x-[-4px] after:top-1/2 after:h-0.5 after:-rotate-45 after:bg-ink"}`}><Swatch colour={v} large /></span> : v}
+              {dots ? <span className="sr-only">{v}</span> : null}{on ? null : <span className="sr-only"> (sold out)</span>}
+            </label>
+          );
+        })}
       </div>
     </fieldset>
   );
 }
 
-export function BuyBox({ variants, name, price }: { variants: Variant[]; name: string; price: string }) {
+export function BuyBox({ variants, name, price, colour, onColour, inCart }: { variants: Variant[]; name: string; price: string; colour: string | null; onColour: (c: string) => void; inCart: Record<number, number> }) {
   const [state, dispatch, pending] = useActionState(addToCart, {});
-  const main = useRef<HTMLButtonElement>(null);
+  const main = useRef<HTMLDivElement>(null);
   const form = useRef<HTMLFormElement>(null);
   const [mainSeen, setMainSeen] = useState(true);
   useEffect(() => {
@@ -40,38 +45,42 @@ export function BuyBox({ variants, name, price }: { variants: Variant[]; name: s
   const sizes = [...new Set(variants.map((v) => v.size))];
   const colours = [...new Set(variants.map((v) => v.colour))].filter(Boolean);
   const buyable = variants.filter((v) => v.stock > 0);
-  const only = buyable.length === 1 ? buyable[0] : null;
-  const [size, setSize] = useState<string | null>(only?.size ?? (sizes.length === 1 ? sizes[0] : null));
-  const [colour, setColour] = useState<string | null>(only ? only.colour || null : colours.length === 1 ? colours[0] : null);
+  const buyableSizes = [...new Set(buyable.map((v) => v.size))];
+  const [picked, setSize] = useState<string | null>(buyableSizes.length === 1 ? buyableSizes[0] : null);
+  // A size that is not left in the chosen colour stops being chosen.
+  const size = picked && (!colour || buyable.some((v) => v.size === picked && v.colour === colour)) ? picked : null;
   const chosen = variants.find((v) => v.size === size && (colours.length ? v.colour === colour : true));
-  if (!buyable.length) return <p className="pressed rounded-md p-4 text-center font-bold uppercase">Sold out</p>;
-  const missing = !size ? "Choose a size" : colours.length && !colour ? "Choose a colour" : null;
+  if (!buyable.length) return <p className="pressed rounded-md p-4 text-center font-bold">Sold out</p>;
+  const missing = colours.length && !colour ? "Choose a colour" : !size ? "Choose a size" : null;
+  const quantity = chosen ? (inCart[chosen.id] ?? 0) : 0;
   return (
-    <form ref={form} id="buy" action={dispatch} className="grid gap-5" onSubmit={(e) => { e.preventDefault(); const data = new FormData(e.currentTarget); startTransition(() => dispatch(data)); }}>
-      {sizes.length === 1 && sizes[0] === "One size" ? <p>One size</p> : (
-        <Choice legend="Size" values={sizes} value={size} onPick={setSize} available={(s) => buyable.some((v) => v.size === s && (!colour || v.colour === colour))} />
-      )}
-      {colours.length > 1 ? (
-        <Choice legend="Colour" values={colours} value={colour} onPick={setColour} available={(c) => buyable.some((v) => v.colour === c && (!size || v.size === size))} />
-      ) : colours.length ? <p className="flex items-center"><Swatch colour={colours[0]} />{colours[0]}</p> : null}
-      <input type="hidden" name="variantId" value={chosen?.id ?? ""} />
-      <div>
-        <button ref={main} className="btn btn-buy w-full" disabled={pending || !!missing || !chosen?.stock}>
-          {pending ? "Adding…" : missing ?? (chosen?.stock ? <><CartIcon /> Add to cart</> : "Sold out in this option")}
-        </button>
-        {chosen && chosen.stock > 0 && chosen.stock <= 2 ? <p className="mt-2 text-red">{chosen.stock === 1 ? "Only one of these." : "Only two of these left."}</p> : null}
-        <FormMessage state={state} />
-        {state.ok ? <Link href="/cart" className="btn btn-line mt-2 w-full">Go to cart</Link> : null}
+    <div className="grid gap-5">
+      <form ref={form} id="buy" action={dispatch} className="grid gap-5" onSubmit={(e) => { e.preventDefault(); const data = new FormData(e.currentTarget); startTransition(() => dispatch(data)); }}>
+        {colours.length ? <Choice legend="Colour" dots values={colours} value={colour} onPick={onColour} available={(c) => buyable.some((v) => v.colour === c)} /> : null}
+        {sizes.length === 1 && sizes[0] === "One size" ? <p>One size</p> : (
+          <Choice legend="Size" values={sizes} value={size} onPick={setSize} available={(s) => buyable.some((v) => v.size === s && (!colour || v.colour === colour))} />
+        )}
+        <input type="hidden" name="variantId" value={chosen?.id ?? ""} />
+      </form>
+      <div ref={main}>
+        {quantity && chosen ? (
+          <div className="grid gap-3 sm:grid-cols-2"><Counter variantId={chosen.id} name={name} quantity={quantity} stock={chosen.stock} /><Link href="/cart" className="btn btn-line">Go to cart</Link></div>
+        ) : (
+          <button form="buy" className="btn btn-buy w-full" disabled={pending || !!missing || !chosen?.stock}>{pending ? "Adding…" : missing ?? <><CartIcon /> Add to cart</>}</button>
+        )}
+        {chosen && chosen.stock > 0 && chosen.stock <= 2 ? <p className="mt-2 text-sm font-semibold text-red">{chosen.stock === 1 ? "Only one of these." : "Only two of these left."}</p> : null}
+        <FormMessage state={state.error || quantity ? state : {}} />
       </div>
       {mainSeen ? null : (
         <div className="buy-bar glass fixed inset-x-0 bottom-0 z-20 flex items-center justify-between gap-4 px-5 py-3 lg:hidden">
           <p className="min-w-0"><span className="block truncate text-sm">{name}</span><strong className="text-price">{price}</strong></p>
           {missing
             ? <button type="button" className="btn btn-buy shrink-0" onClick={() => form.current?.scrollIntoView({ block: "center" })}>{missing}</button>
-            : <button className="btn btn-buy shrink-0" disabled={pending || !chosen?.stock}><CartIcon /> {pending ? "Adding…" : "Add to cart"}</button>}
+            : quantity ? <Link href="/cart" className="btn btn-buy shrink-0"><CartIcon /> Go to cart</Link>
+            : <button form="buy" className="btn btn-buy shrink-0" disabled={pending || !chosen?.stock}><CartIcon /> {pending ? "Adding…" : "Add to cart"}</button>}
         </div>
       )}
-    </form>
+    </div>
   );
 }
 

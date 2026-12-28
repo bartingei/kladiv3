@@ -1,6 +1,9 @@
 import type { Metadata, Viewport } from "next";
+import localFont from "next/font/local";
 import { shop } from "@/config/shop";
 import "./globals.css";
+
+const figtree = localFont({ src: "./fonts/figtree.woff2", weight: "300 900", variable: "--font-figtree", display: "swap" });
 
 export const metadata: Metadata = {
   metadataBase: new URL(shop.url),
@@ -14,7 +17,7 @@ export const viewport: Viewport = { themeColor: "#333333" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en-KE">
+    <html lang="en-KE" className={figtree.variable}>
       <body>{children}</body>
     </html>
   );
