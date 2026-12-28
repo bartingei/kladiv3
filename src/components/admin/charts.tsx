@@ -18,7 +18,10 @@ const Key = ({ colour, children }: { colour: string; children: React.ReactNode }
 );
 
 /** Sales and profit over time, on one scale. Point, tap or use the arrow keys to read a day. */
-export function TrendChart({ days }: { days: Day[] }) {
+export function TrendChart({ days: all }: { days: Day[] }) {
+  // A new shop has nothing before its first sale, so the chart starts there, with a week at least.
+  const first = all.findIndex((d) => d.orders);
+  const days = first > 0 ? all.slice(Math.min(first, Math.max(0, all.length - 7))) : all;
   const [active, setActive] = useState<number | null>(null);
   // Long periods are grouped by week, so the lines stay readable.
   const step = days.length > 45 ? 7 : 1;
