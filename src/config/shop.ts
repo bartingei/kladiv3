@@ -22,6 +22,8 @@ export const shop = {
     linkedin: process.env.SHOP_LINKEDIN_URL || "",
     tiktok: process.env.SHOP_TIKTOK_URL || "",
   },
+  /** A copy online for trying things out: it says so on every page, stays out of search results and may take test payments. */
+  isTest: process.env.TEST_SHOP === "true",
   timeZone: "Africa/Nairobi",
   /** An order that is not paid within this time is cancelled and its items go back on sale. */
   holdMinutes: 30,

@@ -1,5 +1,6 @@
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { shop } from "@/config/shop";
 import { db } from "@/db";
 import { orders, payments } from "@/db/schema";
 import { placeOrder } from "@/lib/orders";
@@ -99,4 +100,8 @@ it("never offers test payments on the live site or next to real M-Pesa", () => {
   expect(availableMethods()).toEqual(["card", "demo"]);
   vi.stubEnv("VERCEL_ENV", "production");
   expect(availableMethods()).toEqual(["card"]);
+  // A site that is marked as a test shop may take them, because it says so on every page.
+  Object.assign(shop, { isTest: true });
+  expect(availableMethods()).toEqual(["card", "demo"]);
+  Object.assign(shop, { isTest: false });
 });

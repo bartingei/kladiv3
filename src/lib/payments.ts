@@ -12,8 +12,8 @@ export type PaymentMethod = "mpesa" | "card" | "demo";
 const env = process.env;
 const mpesaReady = () =>
   Boolean(env.MPESA_CONSUMER_KEY && env.MPESA_CONSUMER_SECRET && env.MPESA_SHORTCODE && env.MPESA_PASSKEY && env.MPESA_CALLBACK_SECRET);
-/** Test payments are never offered on the live site, even if the switch is left on. */
-const demoReady = () => env.PAYMENTS_DEMO === "true" && env.VERCEL_ENV !== "production" && !mpesaReady();
+/** Test payments are never offered on the live site, even if the switch is left on, unless the whole site is marked as a test shop. */
+const demoReady = () => env.PAYMENTS_DEMO === "true" && (env.VERCEL_ENV !== "production" || shop.isTest) && !mpesaReady();
 
 export function availableMethods(): PaymentMethod[] {
   return [

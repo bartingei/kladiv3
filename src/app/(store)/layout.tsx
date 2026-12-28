@@ -28,6 +28,7 @@ export default async function StoreLayout({ children }: { children: React.ReactN
   const chat = whatsappLink(`Hello ${shop.name}, I have a question.`);
   return (
     <>
+      {shop.isTest ? <p className="bg-dark px-4 py-2 text-center text-sm font-bold text-white">This is a test shop. Nothing here is for sale and no money is taken.</p> : null}
       {bar ? (
         <p className="bg-gold px-4 py-2 text-center text-sm font-bold text-ink">
           {bar.title}{bar.linkHref ? <> <Link className="link whitespace-nowrap" href={bar.linkHref}>{bar.linkLabel || "See more"}</Link></> : null}

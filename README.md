@@ -18,6 +18,13 @@ There is no way to become an admin from the website itself.
 
 Checks: `npm test` (needs a Postgres database with "test" in its name, set in `TEST_DATABASE_URL`; the tests wipe it), `npm run typecheck`, `npm run lint`, `npm run build`.
 
+## Online
+
+The test shop runs on Vercel (project `kladiv3`, region Dublin) with a Supabase database (project `kladi`, Ireland). Every push to `main` updates the database and publishes the site.
+The site signs in to Postgres as its own user, `kladi_app`, through Supabase's transaction pooler. The settings are in Vercel, under Environment Variables; `.env.example` explains each one.
+
+To turn the test shop into the real one: fill in the payment and email values, remove `TEST_SHOP`, `PAYMENTS_DEMO` and `SEED_SAMPLE_DATA`, and start from an empty database.
+
 ## Before launch
 
 - **Delivery fees** in `src/config/shop.ts` are placeholders.
