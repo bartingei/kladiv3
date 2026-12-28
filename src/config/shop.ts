@@ -31,6 +31,26 @@ export const shop = {
   lowStock: 1,
 } as const;
 
+/**
+ * SAMPLES the owner asked for until the real details are known. Only the test shop shows them, each one gives way to the real value above,
+ * and they are marked as samples on the page. The number and the email cannot belong to anyone, and the links stay on this site.
+ */
+export const samples = shop.isTest ? {
+  phone: "+254 000 000 000",
+  whatsapp: "+254 000 000 000",
+  email: "hello@kladi.example",
+  address: "Sample House, Sample Street, Nairobi",
+  deliveryTimes: { nairobi: "1 to 2 working days", countrywide: "2 to 4 working days" },
+  returns: [
+    "You can return a piece within 7 days of getting it, if it is unworn, unwashed and still has its tags where it came with them.",
+    "Tell us first, with your order number. We then say where to send it.",
+    "If we made a mistake, we pay for the return. If you changed your mind, you pay for it, and the first delivery fee is not refunded.",
+    "We refund you by the way you paid, within 5 working days of getting the piece back.",
+    "For hygiene, socks and underwear cannot be returned unless they are faulty.",
+  ],
+} : null;
+export const sampleLink = (what: string) => `/contact?sample=${encodeURIComponent(what)}`;
+
 /** PLACEHOLDER FEES in KSh: set the real ones before launch. */
 export const deliveryOptions = [
   // There are no pickup stations yet: the checkout shows a map and says they are coming soon.
