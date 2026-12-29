@@ -5,13 +5,13 @@ import { db } from "@/db";
 import { orders } from "@/db/schema";
 import { formatDate, money, normalisePhone, orderNumber, parseOrderNumber } from "@/lib/format";
 import { orderLabel, releaseExpiredOrders, statusLabels, type OrderStatus } from "@/lib/orders";
-import { requireAdmin } from "@/lib/session";
+import { requireStaff } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Orders" };
 const PAGE = 50;
 
 export default async function OrdersPage({ searchParams }: { searchParams: Promise<{ status?: string; q?: string; page?: string }> }) {
-  await requireAdmin();
+  await requireStaff();
   await releaseExpiredOrders();
   const { status = "", q = "", page: rawPage } = await searchParams;
   const page = Math.max(1, Number.parseInt(rawPage ?? "1", 10) || 1);

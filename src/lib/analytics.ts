@@ -14,11 +14,11 @@ export type Day = { day: string; revenue: number; orders: number; profit: number
 const CATEGORY_COLOURS = 7;
 
 /** Sales count from the day the money arrived, in Nairobi time. Cancelled orders are left out. */
-const isSale = sql`o.paid_at is not null and o.status <> 'cancelled'`;
+export const isSale = sql`o.paid_at is not null and o.status <> 'cancelled'`;
 /** What one line of an order brought in, with its share of the order's discount taken off. Delivery fees are not part of it. */
-const itemSales = sql`(i.quantity * i.price * (1 - o.discount::numeric / greatest(o.subtotal, 1)))`;
+export const itemSales = sql`(i.quantity * i.price * (1 - o.discount::numeric / greatest(o.subtotal, 1)))`;
 /** Null while the buying cost is not known, so that sums leave the line out instead of counting it as pure profit. */
-const itemProfit = sql`(${itemSales} - i.quantity * i.cost)`;
+export const itemProfit = sql`(${itemSales} - i.quantity * i.cost)`;
 const rows = async <T>(query: ReturnType<typeof sql>) => (await db.execute(query)).rows as T[];
 
 export async function salesReport(range: Range) {

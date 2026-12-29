@@ -7,12 +7,12 @@ import { db } from "@/db";
 import { orders, products, variants } from "@/db/schema";
 import { formatDate, money, orderNumber, photoFor, variantLabel } from "@/lib/format";
 import { orderLabel } from "@/lib/orders";
-import { requireAdmin } from "@/lib/session";
+import { requireStaff } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Sell in person" };
 
 export default async function SellPage({ searchParams }: { searchParams: Promise<{ saved?: string }> }) {
-  await requireAdmin();
+  await requireStaff();
   const { saved } = await searchParams;
   const [stock, latest] = await Promise.all([
     // Hidden products are here too: a piece may be kept off the website and still be sold by hand.

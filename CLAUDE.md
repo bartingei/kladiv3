@@ -22,6 +22,8 @@ The shop is the original Kladi site, from the `src` folder of the Kladi 2.0 repo
 - Icons come from `src/components/icons.tsx` (Font Awesome through react-icons, as on the original). Counts sit in a small round badge, never in brackets.
 - Admin charts (`src/components/admin/charts.tsx` and `figures.tsx`): the owner does not want one kind of bar for everything, so pick the form that fits the question. Sales are gold, profit is green, buying cost is grey, and a category keeps its colour. The `chart-` colours were checked for colour blindness in their order, on the grey. Put names and amounts next to the marks.
 - A buying cost can be an estimate (`costEstimated`). Always say so where it shows.
+- Admin pages and actions call `requireAdmin` (the owner) or, only for daily work, `requireStaff`. Never show a buying cost, profit, supplier or total to staff, and leave anything that gives money back to the owner. `tests/owner.test.ts` lists what staff may do and fails when a new action is open to them.
+- Buying stock is a purchase from a supplier, not an expense: profit already takes off the cost of each sold piece.
 - Reviews and comments (`src/components/feedback.tsx`): anyone with an account can write, and an admin checks them before they show. "Bought this" only goes on reviews with a paid order behind them. Ratings of a whole order are only for the shop.
 - Product photos are shown whole in a square.
 - Different from the original on purpose: pale buttons are darker so their white text can be read, tap targets are at least 44px, and phones get a menu button because the links did not fit.

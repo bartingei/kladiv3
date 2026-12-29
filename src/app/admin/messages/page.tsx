@@ -4,12 +4,12 @@ import { setHandled } from "@/actions/admin";
 import { db } from "@/db";
 import { messages } from "@/db/schema";
 import { formatDate } from "@/lib/format";
-import { requireAdmin } from "@/lib/session";
+import { requireStaff } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Messages" };
 
 export default async function MessagesPage() {
-  await requireAdmin();
+  await requireStaff();
   const list = await db.select().from(messages).orderBy(asc(messages.handled), desc(messages.id)).limit(200);
   return (
     <>

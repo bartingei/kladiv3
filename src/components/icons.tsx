@@ -1,7 +1,7 @@
 import {
   FaArrowLeft, FaBars, FaBell, FaCrosshairs, FaEye, FaEyeSlash, FaMapMarkedAlt, FaPen, FaShieldAlt, FaTicketAlt, FaUndo, FaCcMastercard, FaCcVisa, FaChild, FaFacebookF, FaFemale, FaInstagram, FaLinkedinIn, FaMale, FaPhoneAlt, FaQuestionCircle, FaShoePrints, FaShoppingBag, FaTiktok, FaYoutube, FaLayerGroup, FaBox, FaBoxOpen, FaChartLine, FaCheck, FaChevronDown, FaChevronLeft, FaChevronRight, FaClipboardList, FaCreditCard, FaEnvelope, FaHeart, FaHistory,
   FaHome, FaMapMarkerAlt, FaMinus, FaMobileAlt, FaPaperPlane, FaPlus, FaRegHeart, FaRegStar, FaSearch, FaShippingFast, FaShoppingCart, FaSlidersH, FaStar, FaStarHalfAlt,
-  FaCashRegister, FaCoins, FaMoneyBillWave, FaStore, FaTag, FaTimes, FaTrash, FaTruck, FaTshirt, FaUser, FaUserShield, FaWarehouse, FaWhatsapp,
+  FaCashRegister, FaCoins, FaFileInvoiceDollar, FaHandshake, FaUsers, FaMoneyBillWave, FaStore, FaTag, FaTimes, FaTrash, FaTruck, FaTshirt, FaUser, FaUserShield, FaWarehouse, FaWhatsapp,
 } from "react-icons/fa";
 import { FaPersonDress, FaXTwitter } from "react-icons/fa6";
 import { FcGoogle } from "react-icons/fc";
@@ -15,7 +15,7 @@ export {
   FaChevronRight as RightIcon, FaClipboardList as OrdersIcon, FaCreditCard as CardIcon, FaEnvelope as MailIcon, FaHistory as HistoryIcon, FaHome as HomeIcon, FaMapMarkerAlt as PinIcon,
   FaMinus as MinusIcon, FaMobileAlt as PhoneIcon, FaPaperPlane as SendIcon, FaPlus as PlusIcon, FaSearch as SearchIcon, FaShippingFast as ShippingIcon, FaShoppingCart as CartIcon,
   FaSlidersH as FilterIcon, FaCashRegister as SellIcon, FaCoins as ProfitIcon, FaMoneyBillWave as PaymentsIcon, FaStore as StoreIcon, FaTag as TagIcon, FaTimes as CloseIcon, FaTrash as TrashIcon, FaTruck as TruckIcon, FaTshirt as ShirtIcon, FaUser as UserIcon,
-  FaUserShield as AdminIcon, FaWarehouse as StockIcon, FaWhatsapp as WhatsAppIcon,
+  FaFileInvoiceDollar as ExpensesIcon, FaHandshake as SupplierIcon, FaUsers as StaffIcon, FaUserShield as AdminIcon, FaWarehouse as StockIcon, FaWhatsapp as WhatsAppIcon,
   FaCcMastercard as MastercardIcon, FaCcVisa as VisaIcon, FaChild as KidsIcon, FaFacebookF as FacebookIcon, FaFemale as WomenIcon, FaInstagram as InstagramIcon, FaLayerGroup as SetsIcon, FaLinkedinIn as LinkedInIcon,
   FaMale as MenIcon, FaPersonDress as DressIcon, FaPhoneAlt as CallIcon, FaQuestionCircle as HelpIcon, FaShoePrints as ShoesIcon, FaShoppingBag as BagIcon, FaTiktok as TikTokIcon, FaXTwitter as XIcon, FaYoutube as YouTubeIcon,
   GiMonclerJacket as JacketIcon, GiTrousers as TrousersIcon,

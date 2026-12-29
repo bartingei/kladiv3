@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
 import {
-  boolean, check, customType, index, integer, jsonb, pgEnum, pgTable, primaryKey, real, serial, text, timestamp,
+  boolean, check, customType, date, index, integer, jsonb, pgEnum, pgTable, primaryKey, real, serial, text, timestamp,
   uniqueIndex, uuid, type AnyPgColumn,
 } from "drizzle-orm/pg-core";
 
@@ -68,6 +68,58 @@ export const rateLimit = pgTable("rate_limit", {
   })("last_request").notNull(),
 });
 
+/** A link that turns the account of whoever opens it into a staff account, once. It is deleted when it is used. */
+export const staffInvites = pgTable("staff_invites", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  token: text("token").notNull().unique(),
+  expiresAt: at("expires_at").notNull(),
+  createdAt: createdAt(),
+}).enableRLS();
+
+/* ---------- Suppliers and expenses, only for the owner ---------- */
+
+export const suppliers = pgTable("suppliers", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  /** Like the phone of an order: 2547XXXXXXXX. */
+  phone: text("phone").notNull().default(""),
+  place: text("place").notNull().default(""),
+  notes: text("notes").notNull().default(""),
+  active: boolean("active").notNull().default(true),
+  createdAt: createdAt(),
+}).enableRLS();
+
+/**
+ * Stock bought from a supplier. It shows what was spent and what is still owed. It is not taken off the profit,
+ * because the buying cost of each sold piece already is.
+ */
+export const purchases = pgTable("purchases", {
+  id: serial("id").primaryKey(),
+  supplierId: integer("supplier_id").notNull().references(() => suppliers.id),
+  boughtOn: date("bought_on").notNull(),
+  what: text("what").notNull(),
+  pieces: integer("pieces"),
+  amount: integer("amount").notNull(),
+  paid: integer("paid").notNull().default(0),
+  createdAt: createdAt(),
+}, (t) => [
+  index().on(t.supplierId, t.boughtOn),
+  check("purchase_pieces_positive", sql`${t.pieces} > 0`),
+  check("purchase_paid_range", sql`${t.amount} > 0 and ${t.paid} between 0 and ${t.amount}`),
+]).enableRLS();
+
+/** Running costs such as rent. They are taken off the profit on the day they were paid. */
+export const expenses = pgTable("expenses", {
+  id: serial("id").primaryKey(),
+  /** A key of `expenseCategories` in src/lib/expenses.ts. */
+  category: text("category").notNull(),
+  amount: integer("amount").notNull(),
+  spentOn: date("spent_on").notNull(),
+  note: text("note").notNull().default(""),
+  createdAt: createdAt(),
+}, (t) => [index().on(t.spentOn), check("expense_positive", sql`${t.amount} > 0`)]).enableRLS();
+
 /* ---------- Catalogue ---------- */
 
 export const departmentEnum = pgEnum("department", ["women", "men", "kids", "unisex"]);
@@ -96,6 +148,8 @@ export const products = pgTable("products", {
   cost: integer("cost"),
   /** The cost is a guess, not what was really paid. Saving a cost in the admin clears this. */
   costEstimated: boolean("cost_estimated").notNull().default(false),
+  /** Who the piece was bought from. Like the cost, only for the owner. */
+  supplierId: integer("supplier_id").references(() => suppliers.id),
   images: jsonb("images").$type<string[]>().notNull().default([]),
   /** Which photo shows each colour, for example { "Navy": "/media/…" }. The photos are also in `images`. */
   colourImages: jsonb("colour_images").$type<Record<string, string>>().notNull().default({}),
@@ -105,7 +159,7 @@ export const products = pgTable("products", {
   ratingCount: integer("rating_count").notNull().default(0),
   createdAt: createdAt(),
   updatedAt: at("updated_at").notNull().defaultNow(),
-}, (t) => [index().on(t.categoryId), index().on(t.active, t.createdAt), check("price_positive", sql`${t.price} > 0`), check("cost_not_negative", sql`${t.cost} >= 0`)]);
+}, (t) => [index().on(t.categoryId), index().on(t.supplierId), index().on(t.active, t.createdAt), check("price_positive", sql`${t.price} > 0`), check("cost_not_negative", sql`${t.cost} >= 0`)]);
 
 export const variants = pgTable("variants", {
   id: serial("id").primaryKey(),

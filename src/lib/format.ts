@@ -11,6 +11,11 @@ export const formatDate = (date: Date, withTime = false) =>
     ...(withTime ? { hour: "numeric", minute: "2-digit" } : {}),
   }).format(date);
 
+/** Today in Nairobi, as YYYY-MM-DD. */
+export const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: shop.timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+/** Shows a day that is stored as YYYY-MM-DD. */
+export const formatDay = (day: string) => formatDate(new Date(`${day}T12:00:00Z`));
+
 /** Returns 2547XXXXXXXX or 2541XXXXXXXX, or null when the number is not a Kenyan mobile number. */
 export function normalisePhone(input: string): string | null {
   const digits = input.replace(/[\s\-()+]/g, "");

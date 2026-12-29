@@ -8,7 +8,7 @@ export const details: CheckoutDetails = {
 };
 
 export const reset = () =>
-  db.execute(sql`truncate categories, products, variants, carts, orders, promotions, "user" restart identity cascade`);
+  db.execute(sql`truncate suppliers, expenses, staff_invites, categories, products, variants, carts, orders, promotions, "user" restart identity cascade`);
 
 let n = 0;
 export async function makeProduct(opts: Partial<typeof products.$inferInsert> & { stock?: number; category?: string; sizes?: string[] } = {}) {
