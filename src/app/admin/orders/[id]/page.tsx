@@ -1,5 +1,6 @@
 import { eq } from "drizzle-orm";
 import type { Metadata } from "next";
+import Image from "next/image";
 import { notFound } from "next/navigation";
 import { markRefunded, resendConfirmation, undoInPersonSale, updateOrder, updateRider } from "@/actions/admin";
 import { ActionForm, Field } from "@/components/form";
@@ -51,7 +52,7 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
           <section className="panel overflow-x-auto">
             <h2>Pieces</h2>
             <table className="table mt-2"><thead><tr><th>Piece</th><th>Option</th><th>Count</th><th>Buying cost</th><th>Amount</th></tr></thead>
-              <tbody>{items.map((i) => <tr key={i.id}><td>{i.name}</td><td>{variantLabel(i)}</td><td>{i.quantity}</td><td className="whitespace-nowrap">{i.cost === null ? <span className="text-muted">Not known</span> : money(i.cost * i.quantity)}</td><td className="whitespace-nowrap">{money(i.price * i.quantity)}</td></tr>)}</tbody>
+              <tbody>{items.map((i) => <tr key={i.id}><td><span className="flex min-w-44 items-center gap-3"><span className="well block size-14 shrink-0 rounded-sm">{i.image ? <Image src={i.image} alt="" fill sizes="56px" className="object-contain p-1!" /> : null}</span>{i.name}</span></td><td>{variantLabel(i)}</td><td>{i.quantity}</td><td className="whitespace-nowrap">{i.cost === null ? <span className="text-muted">Not known</span> : money(i.cost * i.quantity)}</td><td className="whitespace-nowrap">{money(i.price * i.quantity)}</td></tr>)}</tbody>
               <tfoot>
                 {order.discount ? <tr><td colSpan={4}>Discount ({order.promoCode})</td><td>-{money(order.discount)}</td></tr> : null}
                 {inPerson ? null : <tr><td colSpan={4}>Delivery</td><td>{money(order.deliveryFee)}</td></tr>}<tr className="font-medium"><td colSpan={4}>Total</td><td>{money(order.total)}</td></tr>
