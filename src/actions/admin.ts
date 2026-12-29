@@ -8,15 +8,15 @@ import { z } from "zod";
 import { conditions, departments, type Condition, type Department } from "@/config/shop";
 import { db, type Tx } from "@/db";
 import {
-  banners, categories, media, messages, orderItems, orders, products, promotions, reviews, stockMovements, variants,
+  banners, categories, comments, media, messages, orderItems, orders, products, promotions, reviews, stockMovements, variants,
 } from "@/db/schema";
-import { recalculateRating } from "@/lib/catalogue";
 import { attempt, UserError, type FormState } from "@/lib/errors";
 import { normalisePhone, slugify } from "@/lib/format";
 import {
-  cancelInPersonSale, changeOrderStatus, inPersonMethods, markOrderRefunded, recordInPersonSale, sendConfirmation, statusLabels, type InPersonMethod, type OrderStatus,
+  cancelInPersonSale, changeOrderStatus, changeRider, inPersonMethods, markOrderRefunded, recordInPersonSale, sendConfirmation, statusLabels, type InPersonMethod, type OrderStatus,
 } from "@/lib/orders";
 import { normaliseCode } from "@/lib/promotions";
+import { recalculateRating } from "@/lib/reviews";
 import { audit, requireAdmin } from "@/lib/session";
 
 const id = z.coerce.number().int().positive();
@@ -192,18 +192,34 @@ export async function addCategory(_: FormState, form: FormData): Promise<FormSta
 
 /* ---------- Orders ---------- */
 
+const riderInput = z.object({
+  courier: z.string().trim().max(60).default(""),
+  riderPhone: z.string().trim().max(30).default("").transform((v) => (v ? normalisePhone(v) ?? "" : null))
+    .refine((v) => v !== "", "The rider's phone must be a Kenyan mobile number, like 0712 345 678."),
+  trackingNumber: z.string().trim().max(60).default(""),
+});
+
 export async function updateOrder(_: FormState, form: FormData): Promise<FormState> {
   const admin = await requireAdmin();
   return attempt(async () => {
-    const input = read(z.object({
-      orderId: z.uuid(), status: z.enum(keys<OrderStatus>(statusLabels)),
-      courier: z.string().trim().max(60).optional(), trackingNumber: z.string().trim().max(60).optional(),
-    }), form);
-    await changeOrderStatus(input.orderId, input.status, admin.id, input);
-    await audit(admin.id, `Order set to ${statusLabels[input.status]}`, input.orderId);
+    const { orderId, status, ...rider } = read(riderInput.extend({ orderId: z.uuid(), status: z.enum(keys<OrderStatus>(statusLabels)) }), form);
+    await changeOrderStatus(orderId, status, admin.id, rider);
+    await audit(admin.id, `Order set to ${statusLabels[status]}`, orderId);
     // Cancelling puts the pieces back on sale.
     revalidatePath("/", "layout");
-    return { ok: true, message: `Order is now "${statusLabels[input.status]}".` };
+    return { ok: true, message: `Order is now "${statusLabels[status]}".` };
+  });
+}
+
+export async function updateRider(_: FormState, form: FormData): Promise<FormState> {
+  const admin = await requireAdmin();
+  return attempt(async () => {
+    const { orderId, ...rider } = read(riderInput.extend({ orderId: z.uuid() }), form);
+    const changed = await changeRider(orderId, rider);
+    if (!changed) return { ok: true, message: "Nothing was changed." };
+    await audit(admin.id, "Changed the rider", orderId);
+    revalidatePath("/admin", "layout");
+    return { ok: true, message: `Saved. ${changed.emailed ? "The customer got an email." : "The email to the customer was not sent."} Use the buttons above to send the new details on WhatsApp.` };
   });
 }
 
@@ -212,7 +228,8 @@ export async function resendConfirmation(_: FormState, form: FormData): Promise<
   return attempt(async () => {
     const orderId = z.uuid().parse(form.get("orderId"));
     await db.update(orders).set({ confirmationSentAt: null }).where(eq(orders.id, orderId));
-    if (!(await sendConfirmation(orderId))) throw new UserError("The email was not sent. Check the email settings.");
+    const problem = await sendConfirmation(orderId);
+    if (problem) throw new UserError(`The email was not sent. ${problem}`);
     await audit(admin.id, "Sent confirmation again", orderId);
     revalidatePath(`/admin/orders/${orderId}`);
     return { ok: true, message: "Email sent." };
@@ -312,13 +329,20 @@ export async function setActive(kind: "promotion" | "banner", rowId: number, act
   revalidatePath("/", "layout");
 }
 
-/* ---------- Reviews and messages ---------- */
+/* ---------- Reviews, comments and messages ---------- */
 
 export async function moderateReview(reviewId: number, status: "published" | "hidden") {
   const admin = await requireAdmin();
   const [row] = await db.update(reviews).set({ status: z.enum(["published", "hidden"]).parse(status) }).where(eq(reviews.id, id.parse(reviewId))).returning();
   if (row) await recalculateRating(row.productId);
   await audit(admin.id, `Review ${status}`, String(reviewId));
+  revalidatePath("/", "layout");
+}
+
+export async function moderateComment(commentId: number, status: "published" | "hidden") {
+  const admin = await requireAdmin();
+  await db.update(comments).set({ status: z.enum(["published", "hidden"]).parse(status) }).where(eq(comments.id, id.parse(commentId)));
+  await audit(admin.id, `Comment ${status}`, String(commentId));
   revalidatePath("/", "layout");
 }
 

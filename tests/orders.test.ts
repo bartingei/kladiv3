@@ -2,8 +2,9 @@ import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { db } from "@/db";
 import { orderEvents, orderItems, orders, payments, promotions, stockMovements, variants } from "@/db/schema";
-import { changeOrderStatus, placeOrder, recordPaymentFailure, recordPaymentSuccess, releaseExpiredOrders } from "@/lib/orders";
+import { changeOrderStatus, changeRider, placeOrder, recordPaymentFailure, recordPaymentSuccess, releaseExpiredOrders } from "@/lib/orders";
 import { handleMpesaCallback } from "@/lib/payments";
+import { customerMessage, riderMessage } from "@/lib/rider";
 import { details, makeCart, makePayment, makeProduct, reset } from "./helpers";
 import { user } from "@/db/schema";
 
@@ -154,5 +155,49 @@ describe("handling orders in the admin", () => {
     expect(await stockOf(variant.id)).toBe(1);
     const moves = await db.select().from(stockMovements).where(eq(stockMovements.variantId, variant.id));
     expect(moves.reduce((s, m) => s + m.delta, 0)).toBe(0);
+  });
+});
+
+describe("sending an order with a rider", () => {
+  const brian = { courier: "Brian", riderPhone: "254711111111", trackingNumber: "" };
+  const packed = async (delivery: "nairobi" | "countrywide" = "nairobi") => {
+    const { variant } = await makeProduct();
+    const order = await placeOrder(await makeCart([variant.id]), null, { ...details, delivery });
+    await recordPaymentSuccess(await makePayment(order.id, order.total), order.total, "A");
+    await changeOrderStatus(order.id, "packed", "admin");
+    return order.id;
+  };
+
+  it("makes a tracking number, and tells each side how to reach the other", async () => {
+    const id = await packed();
+    await changeOrderStatus(id, "shipped", "admin", brian);
+    const order = await orderOf(id);
+    expect(order).toMatchObject({ status: "shipped", courier: "Brian", riderPhone: "254711111111" });
+    expect(order.trackingNumber).toMatch(/^KT-[2-9A-HJKMNP-Z]{8}$/);
+    for (const text of ["Brian", "0711111111", order.trackingNumber!, `/orders/${order.token}`]) expect(customerMessage(order)).toContain(text);
+    for (const text of ["Test Buyer", "0712345678", "Test Road 1", order.trackingNumber!]) expect(riderMessage(order, 1)).toContain(text);
+    expect(riderMessage(order, 1)).not.toContain(order.token);
+  });
+
+  it("keeps the courier's own number, and needs a phone only for a Nairobi rider", async () => {
+    const near = await packed();
+    await expect(changeOrderStatus(near, "shipped", "admin", { ...brian, riderPhone: null })).rejects.toThrow("phone number");
+    expect((await orderOf(near)).status).toBe("packed");
+    const far = await packed("countrywide");
+    await changeOrderStatus(far, "shipped", "admin", { courier: "Courier Ltd", riderPhone: null, trackingNumber: "WB-1" });
+    expect(await orderOf(far)).toMatchObject({ status: "shipped", trackingNumber: "WB-1" });
+  });
+
+  it("changes the rider on the way but keeps the tracking number", async () => {
+    const id = await packed();
+    await expect(changeRider(id, brian)).rejects.toThrow("on the way");
+    await changeOrderStatus(id, "shipped", "admin", brian);
+    const { trackingNumber } = await orderOf(id);
+    expect(await changeRider(id, brian)).toBeNull();
+    await changeRider(id, { ...brian, courier: "Amina", riderPhone: "254722222222" });
+    expect(await orderOf(id)).toMatchObject({ courier: "Amina", riderPhone: "254722222222", trackingNumber });
+    const notes = (await db.select().from(orderEvents).where(eq(orderEvents.orderId, id))).map((e) => e.note).join();
+    expect(notes).toContain("Amina");
+    expect(notes).not.toContain("222222");
   });
 });

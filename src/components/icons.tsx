@@ -23,6 +23,24 @@ export {
 
 export const HeartIcon = ({ filled = false }) => (filled ? <FaHeart size={18} /> : <FaRegHeart size={18} />);
 
+/** Five radio buttons drawn as stars. It works from the keyboard, and before JavaScript has loaded. */
+export function StarPicker({ name, value }: { name: string; value?: number }) {
+  return (
+    <fieldset>
+      <legend className="label">Star rating</legend>
+      <div className="star-picker -ml-1.5 inline-flex">
+        {["bad", "not great", "fine", "good", "love it"].map((word, i) => (
+          <label key={word} title={word} className="relative grid size-11 place-items-center rounded-md">
+            <input type="radio" name={name} value={i + 1} defaultChecked={value === i + 1} required className="absolute inset-0 size-full opacity-0" />
+            <FaRegStar size={28} className="star-empty" /><FaStar size={28} className="star-full" />
+            <span className="sr-only">{i + 1} {i ? "stars" : "star"}: {word}</span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
 export function Stars({ value, size = 16 }: { value: number; size?: number }) {
   return (
     <span role="img" aria-label={`${value.toFixed(1)} out of 5 stars`} className="inline-flex text-gold">

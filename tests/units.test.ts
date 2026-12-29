@@ -1,7 +1,7 @@
 import { createHmac } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { countyNames, deliveryFor, isCounty, joinAddress, splitAddress } from "@/lib/delivery";
-import { orderConfirmationEmail } from "@/lib/email";
+import { emailProblem, orderConfirmationEmail } from "@/lib/email";
 import { normalisePhone, parseOrderNumber, safePath, slugify } from "@/lib/format";
 import { darajaPassword, isMpesaCallbackKey, isPaystackSignature, mpesaCallbackKey } from "@/lib/payments";
 import { promotionProblem, totals, type Promotion } from "@/lib/promotions";
@@ -39,6 +39,16 @@ describe("delivery", () => {
     for (const county of countyNames) expect(splitAddress(joinAddress("Main Road 1", county))).toEqual({ address: "Main Road 1", county });
     expect(joinAddress("Kilimani, Nairobi", "Nairobi")).toBe("Kilimani, Nairobi");
     expect(splitAddress("Nairobi")).toEqual({ address: "Nairobi", county: "" });
+  });
+});
+
+describe("email problems", () => {
+  it("says what to do about Resend's answers", () => {
+    expect(emailProblem("Invalid `from` field. The email address needs to follow the `email@example.com` format.")).toMatch("EMAIL_FROM");
+    expect(emailProblem("You can only send testing emails to your own email address (a@example.com).")).toMatch("resend.com/domains");
+    expect(emailProblem("You can only send testing emails to your own email address (a@example.com).")).not.toMatch("a@example.com");
+    expect(emailProblem("The example.com domain is not verified.")).toMatch("not confirmed");
+    expect(emailProblem("API key is invalid")).toMatch("RESEND_API_KEY");
   });
 });
 

@@ -8,23 +8,37 @@ const escape = (text: string) =>
 
 type Email = { to: string; subject: string; html: string; text: string };
 
-/** Sends through Resend. Without a key, the email is printed to the server log instead. */
-export async function sendEmail(email: Email): Promise<boolean> {
+/** The sender. Quotes pasted around it are dropped, because Resend refuses them. */
+const sender = () => (process.env.EMAIL_FROM ?? "").trim().replace(/^(["'])(.*)\1$/, "$2").trim();
+
+/** Resend's reason, in words that say what the shop owner can do about it. */
+export function emailProblem(message: string) {
+  if (/`from` field/i.test(message)) return "The sender address (EMAIL_FROM in the site settings) is not written correctly. It should look like: Kladi <orders@yourdomain.com>";
+  if (/testing emails/i.test(message)) return "Resend has no domain for the shop yet, so it only delivers to the address of the Resend account. Add your domain at resend.com/domains to email customers.";
+  if (/domain is not verified/i.test(message)) return "The domain in the sender address (EMAIL_FROM) is not confirmed in Resend yet. Finish it at resend.com/domains.";
+  if (/api key/i.test(message)) return "Resend does not accept the shop's key (RESEND_API_KEY in the site settings).";
+  return `Resend said: ${message}`;
+}
+
+/** Sends through Resend. Without a key, the email is printed to the server log instead. Returns what went wrong, or null once it is sent. */
+export async function trySendEmail(email: Email): Promise<string | null> {
   const key = process.env.RESEND_API_KEY;
-  const from = process.env.EMAIL_FROM;
+  const from = sender();
   if (!key || !from) {
     if (process.env.NODE_ENV !== "test") console.info(`[email not sent: no RESEND_API_KEY or EMAIL_FROM] ${email.subject}\n${email.text}`);
-    return false;
+    return "Email is not set up yet: RESEND_API_KEY and EMAIL_FROM are missing in the site settings.";
   }
   try {
     const { error } = await new Resend(key).emails.send({ from, ...email, ...(shop.supportEmail ? { replyTo: shop.supportEmail } : {}) });
-    if (error) console.error("Email failed", error.name, error.message);
-    return !error;
+    if (!error) return null;
+    console.error("Email failed", error.name, error.message);
+    return emailProblem(error.message);
   } catch (error) {
     console.error("Email failed", error);
-    return false;
+    return "Resend did not answer. Try again in a minute.";
   }
 }
+export const sendEmail = async (email: Email) => (await trySendEmail(email)) === null;
 
 function layout(heading: string, body: string, button?: { label: string; href: string }) {
   return `<!doctype html><html><body style="margin:0;background:#f5f5f5;font-family:Arial,Helvetica,sans-serif;color:#111111">
@@ -48,6 +62,12 @@ export function simpleEmail(to: string, subject: string, paragraph: string, butt
 type Order = typeof orders.$inferSelect;
 type Item = typeof orderItems.$inferSelect;
 export const orderUrl = (token: string) => `${shop.url}/orders/${token}`;
+
+/** Where a customer rates a delivered order. It works without an account. */
+export const rateUrl = (token: string) => `${orderUrl(token)}#rate`;
+
+export const ratingEmail = (order: Order) =>
+  simpleEmail(order.email, `How was order ${orderNumber(order.number)}?`, `Hi ${order.name}, your order was delivered. Tell us how it went. It takes a minute, and you do not need an account.`, { label: "Rate your order", href: rateUrl(order.token) });
 
 export function orderConfirmationEmail(order: Order, items: Item[]): Email {
   const number = orderNumber(order.number);

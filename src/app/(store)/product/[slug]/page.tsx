@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { submitReview } from "@/actions/customer";
 import { RememberView } from "@/components/buy-box";
-import { ActionForm } from "@/components/form";
+import { Feedback } from "@/components/feedback";
 import { ShirtIcon, Stars, StoreIcon, TagIcon, TruckIcon, WhatsAppIcon } from "@/components/icons";
 import { JsonLd } from "@/components/json-ld";
 import { Price } from "@/components/price";
@@ -13,8 +12,9 @@ import { Slider } from "@/components/slider";
 import { WishButton } from "@/components/wish-button";
 import { conditions, departments, shop } from "@/config/shop";
 import { getCart } from "@/lib/cart";
-import { getProduct, recommend, reviewState } from "@/lib/catalogue";
-import { discountPercent, formatDate, money } from "@/lib/format";
+import { getProduct, recommend } from "@/lib/catalogue";
+import { discountPercent, money } from "@/lib/format";
+import { productFeedback } from "@/lib/reviews";
 import { getUser } from "@/lib/session";
 import { whatsappLink } from "@/lib/whatsapp";
 import { getWishedIds } from "@/lib/wishlist";
@@ -38,7 +38,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function ProductPage({ params, searchParams }: Props) {
   const product = await load(params);
   const [user, wished, related, cart, { colour }] = await Promise.all([getUser(), getWishedIds(), recommend([product.id], 10), getCart(), searchParams]);
-  const canReview = user ? await reviewState(user.id, product.id) : "not-bought";
+  const feedback = await productFeedback(product.id, user?.id ?? null);
   const url = `${shop.url}/product/${product.slug}`;
   const stock = product.variants.reduce((sum, v) => sum + v.stock, 0);
   const off = discountPercent(product.price, product.compareAtPrice);
@@ -88,25 +88,7 @@ export default async function ProductPage({ params, searchParams }: Props) {
         </ProductPanel>
       </div>
 
-      <section id="reviews" className="wrap mt-12 grid gap-6 lg:grid-cols-[1fr_1.4fr]" aria-labelledby="reviews-title">
-        <div>
-          <h2 id="reviews-title">Reviews</h2>
-          {canReview === "can-review" ? (
-            <ActionForm action={submitReview} submit="Send review" className="mt-4 grid gap-3">
-              <input type="hidden" name="productId" value={product.id} />
-              <label className="label">Rating<select name="rating" required defaultValue="" className="field mt-1"><option value="" disabled>Choose</option><option value="5">5 stars: love it</option><option value="4">4 stars: good</option><option value="3">3 stars: fine</option><option value="2">2 stars: not great</option><option value="1">1 star: bad</option></select></label>
-              <label className="label">Your review<textarea name="body" required maxLength={2000} className="field mt-1" /></label>
-            </ActionForm>
-          ) : <p className="mt-2 text-muted">{canReview === "reviewed" ? "Thank you for your review." : "Only customers who bought this piece can review it."}</p>}
-        </div>
-        {product.reviews.length ? (
-          <ul className="grid gap-4">
-            {product.reviews.map((r) => (
-              <li key={r.id} className="panel"><Stars value={r.rating} /><p className="mt-2 whitespace-pre-line">{r.body}</p><p className="mt-2 text-sm text-muted">{r.name.split(" ")[0]}, {formatDate(r.createdAt)}</p></li>
-            ))}
-          </ul>
-        ) : <p>No reviews yet.</p>}
-      </section>
+      <Feedback product={product} feedback={feedback} user={user} />
 
       {related.length ? <section className="mx-auto max-w-[75rem] py-12" aria-labelledby="related"><Slider label="You might also like" heading={<h2 id="related">You might also like</h2>}><ProductGrid products={related} row /></Slider></section> : null}
     </div>

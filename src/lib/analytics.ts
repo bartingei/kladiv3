@@ -2,7 +2,7 @@ import { sql } from "drizzle-orm";
 import { shop } from "@/config/shop";
 import { db } from "@/db";
 import type { paymentNames } from "./format";
-import { orderItems, orders, payments, products, promotions, reviews, messages, subscribers, variants } from "@/db/schema";
+import { comments, orderItems, orders, payments, products, promotions, reviews, messages, subscribers, variants } from "@/db/schema";
 
 export const ranges = { "7": "7 days", "30": "30 days", "90": "90 days", "365": "1 year" } as const;
 export type Range = keyof typeof ranges;
@@ -100,11 +100,12 @@ export async function profitReport(range: Range) {
 
 /** Counts that need someone to act, shown on the dashboard and next to the menu. */
 export async function todo() {
-  const [row] = await rows<Record<"toPack" | "toShip" | "refunds" | "reviews" | "messages" | "low" | "subscribers" | "codes", number>>(sql`select
+  const [row] = await rows<Record<"toPack" | "toShip" | "refunds" | "reviews" | "comments" | "messages" | "low" | "subscribers" | "codes", number>>(sql`select
     (select count(*) from ${orders} where status = 'paid')::int as "toPack",
     (select count(*) from ${orders} where status = 'packed')::int as "toShip",
     (select count(*) from ${orders} where refund_due)::int as refunds,
     (select count(*) from ${reviews} where status = 'pending')::int as reviews,
+    (select count(*) from ${comments} where status = 'pending')::int as comments,
     (select count(*) from ${messages} where not handled)::int as messages,
     (select count(*) from ${variants} v join ${products} p on p.id = v.product_id where p.active and not v.archived and v.stock <= ${shop.lowStock})::int as low,
     (select count(*) from ${subscribers} where confirmed_at is not null and unsubscribed_at is null)::int as subscribers,
