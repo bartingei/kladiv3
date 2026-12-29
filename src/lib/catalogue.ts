@@ -192,8 +192,8 @@ export const getProduct = cache(async (slug: string) => {
   const options = await db.select().from(variants).where(and(eq(variants.productId, row.product.id), eq(variants.archived, false)));
   const order = sortSizes(options.map((o) => o.size));
   options.sort((a, b) => order.indexOf(a.size) - order.indexOf(b.size) || a.colour.localeCompare(b.colour));
-  // The buying cost stays in the admin.
-  return { ...row.product, cost: undefined, costEstimated: undefined, category: row.category, variants: options };
+  // The buying cost and the supplier stay in the admin.
+  return { ...row.product, cost: undefined, costEstimated: undefined, supplierId: undefined, category: row.category, variants: options };
 });
 export type ProductDetail = NonNullable<Awaited<ReturnType<typeof getProduct>>>;
 

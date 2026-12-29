@@ -57,6 +57,13 @@
       "when": 1798472496845,
       "tag": "0007_reviews_and_ratings",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798526479811,
+      "tag": "0008_suppliers_expenses_staff",
+      "breakpoints": true
     }
   ]
 }

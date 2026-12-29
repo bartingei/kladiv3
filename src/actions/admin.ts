@@ -15,23 +15,10 @@ import { normalisePhone, slugify } from "@/lib/format";
 import {
   cancelInPersonSale, changeOrderStatus, changeRider, inPersonMethods, markOrderRefunded, recordInPersonSale, sendConfirmation, statusLabels, type InPersonMethod, type OrderStatus,
 } from "@/lib/orders";
+import { id, keys, link, localDate, optionalInt, read } from "@/lib/form-input";
 import { normaliseCode } from "@/lib/promotions";
 import { recalculateRating } from "@/lib/reviews";
-import { audit, requireAdmin } from "@/lib/session";
-
-const id = z.coerce.number().int().positive();
-const keys = <T extends string>(o: Record<T, unknown>) => Object.keys(o) as [T, ...T[]];
-const optionalInt = z.union([z.literal("").transform(() => null), z.coerce.number().int().min(0)]).nullish().transform((v) => v ?? null);
-/** Date boxes hold Nairobi time. */
-const localDate = z.string().optional().transform((v) => (v ? new Date(`${v}:00+03:00`) : null))
-  .refine((d) => !d || !Number.isNaN(d.getTime()), "That date is not valid.");
-const link = z.string().trim().max(300).refine((v) => !v || /^(\/(?!\/)|https:\/\/)/.test(v), "Links start with / or https://");
-
-function read<T extends z.ZodType>(schema: T, form: FormData): z.infer<T> {
-  const parsed = schema.safeParse(Object.fromEntries(form));
-  if (!parsed.success) throw new UserError(parsed.error.issues[0].message);
-  return parsed.data;
-}
+import { audit, isAdmin, requireAdmin, requireStaff } from "@/lib/session";
 
 /* ---------- Products and stock ---------- */
 
@@ -68,6 +55,7 @@ const productInput = z.object({
   price: z.coerce.number({ error: "Type a price." }).int().min(1, "Type a price.").max(10_000_000),
   compareAtPrice: optionalInt,
   cost: optionalInt,
+  supplierId: optionalInt,
   images: z.string().transform((v) => JSON.parse(v)).pipe(z.array(z.string().regex(/^\/(media|images)\/[\w\-./]+$/)).max(8)),
   colourImages: z.string().transform((v) => JSON.parse(v)).pipe(z.record(z.string().min(1).max(30), z.string())),
   variants: z.string().transform((v) => JSON.parse(v)).pipe(variantInput),
@@ -154,14 +142,14 @@ export async function uploadImage(form: FormData): Promise<{ url?: string; error
 }
 
 export async function adjustStock(_: FormState, form: FormData): Promise<FormState> {
-  const admin = await requireAdmin();
+  const worker = await requireStaff();
   return attempt(async () => {
     const input = read(z.object({
       variantId: id, was: z.coerce.number().int(), stock: z.coerce.number({ error: "Type a number." }).int().min(0, "Stock cannot be below 0.").max(100_000),
       reason: z.string().trim().max(100),
     }), form);
-    await db.transaction((tx) => changeStock(tx, input.variantId, input.stock - input.was, input.reason || "Stock count", admin.id));
-    await audit(admin.id, "Changed stock", `Option ${input.variantId}: ${input.was} to ${input.stock}`);
+    await db.transaction((tx) => changeStock(tx, input.variantId, input.stock - input.was, input.reason || "Stock count", worker.id));
+    await audit(worker.id, "Changed stock", `Option ${input.variantId}: ${input.was} to ${input.stock}`);
     revalidatePath("/", "layout");
     return { ok: true, message: "Saved" };
   });
@@ -205,11 +193,12 @@ const riderInput = z.object({
 });
 
 export async function updateOrder(_: FormState, form: FormData): Promise<FormState> {
-  const admin = await requireAdmin();
+  const worker = await requireStaff();
   return attempt(async () => {
     const { orderId, status, ...rider } = read(riderInput.extend({ orderId: z.uuid(), status: z.enum(keys<OrderStatus>(statusLabels)) }), form);
-    await changeOrderStatus(orderId, status, admin.id, rider);
-    await audit(admin.id, `Order set to ${statusLabels[status]}`, orderId);
+    if (status === "cancelled" && !isAdmin(worker)) throw new UserError("Only the owner can cancel an order.");
+    await changeOrderStatus(orderId, status, worker.id, rider);
+    await audit(worker.id, `Order set to ${statusLabels[status]}`, orderId);
     // Cancelling puts the pieces back on sale.
     revalidatePath("/", "layout");
     return { ok: true, message: `Order is now "${statusLabels[status]}".` };
@@ -217,25 +206,25 @@ export async function updateOrder(_: FormState, form: FormData): Promise<FormSta
 }
 
 export async function updateRider(_: FormState, form: FormData): Promise<FormState> {
-  const admin = await requireAdmin();
+  const worker = await requireStaff();
   return attempt(async () => {
     const { orderId, ...rider } = read(riderInput.extend({ orderId: z.uuid() }), form);
     const changed = await changeRider(orderId, rider);
     if (!changed) return { ok: true, message: "Nothing was changed." };
-    await audit(admin.id, "Changed the rider", orderId);
+    await audit(worker.id, "Changed the rider", orderId);
     revalidatePath("/admin", "layout");
     return { ok: true, message: `Saved. ${changed.emailed ? "The customer got an email." : "The email to the customer was not sent."} Use the buttons above to send the new details on WhatsApp.` };
   });
 }
 
 export async function resendConfirmation(_: FormState, form: FormData): Promise<FormState> {
-  const admin = await requireAdmin();
+  const worker = await requireStaff();
   return attempt(async () => {
     const orderId = z.uuid().parse(form.get("orderId"));
     await db.update(orders).set({ confirmationSentAt: null }).where(eq(orders.id, orderId));
     const problem = await sendConfirmation(orderId);
     if (problem) throw new UserError(`The email was not sent. ${problem}`);
-    await audit(admin.id, "Sent confirmation again", orderId);
+    await audit(worker.id, "Sent confirmation again", orderId);
     revalidatePath(`/admin/orders/${orderId}`);
     return { ok: true, message: "Email sent." };
   });
@@ -261,7 +250,7 @@ const saleLines = z.array(z.object({
   .min(1, "Add at least one piece.").max(60);
 
 export async function saveInPersonSale(_: FormState, form: FormData): Promise<FormState> {
-  const admin = await requireAdmin();
+  const worker = await requireStaff();
   let orderId = "";
   const result = await attempt(async () => {
     const { phone, ...input } = read(z.object({
@@ -272,9 +261,9 @@ export async function saveInPersonSale(_: FormState, form: FormData): Promise<Fo
     const number = phone ? normalisePhone(phone) : "";
     if (number === null) throw new UserError("That phone number is not a Kenyan mobile number. Leave it empty if you do not need it.");
     if (input.soldAt && input.soldAt.getTime() > Date.now() + 60_000) throw new UserError("The time of the sale cannot be in the future.");
-    const order = await recordInPersonSale({ ...input, phone: number }, admin.id);
+    const order = await recordInPersonSale({ ...input, phone: number }, worker.id);
     orderId = order.id;
-    await audit(admin.id, "Recorded in-person sale", order.id);
+    await audit(worker.id, "Recorded in-person sale", order.id);
     revalidatePath("/", "layout");
   });
   if (result.ok) redirect(`/admin/sell?saved=${orderId}`);
@@ -352,7 +341,7 @@ export async function moderateComment(commentId: number, status: "published" | "
 }
 
 export async function setHandled(messageId: number, handled: boolean) {
-  await requireAdmin();
+  await requireStaff();
   await db.update(messages).set({ handled: z.boolean().parse(handled) }).where(eq(messages.id, id.parse(messageId)));
   revalidatePath("/admin", "layout");
 }

@@ -1,12 +1,14 @@
 import Image from "next/image";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { categoryColour, methodColours } from "@/components/admin/chart-colours";
 import { BusyTimes, Donut, TrendChart } from "@/components/admin/charts";
 import { Funnel, Sparkline, SplitBar } from "@/components/admin/figures";
 import { RangeNav } from "@/components/admin/range-nav";
 import { readRange, salesReport, todo } from "@/lib/analytics";
+import { expenseTotal } from "@/lib/expenses";
 import { money, paymentNames } from "@/lib/format";
-import { requireAdmin } from "@/lib/session";
+import { isAdmin, requireStaff } from "@/lib/session";
 
 function Stat({ label, value, now, before, trend, colour }: { label: string; value: string; now: number; before: number; trend?: number[]; colour?: string }) {
   const change = before > 0 ? Math.round(((now - before) / before) * 100) : null;
@@ -20,10 +22,11 @@ function Stat({ label, value, now, before, trend, colour }: { label: string; val
 }
 
 export default async function Dashboard({ searchParams }: { searchParams: Promise<{ days?: string }> }) {
-  await requireAdmin();
+  // Staff have no dashboard: it is all about money.
+  if (!isAdmin(await requireStaff())) redirect("/admin/orders");
   const { days } = await searchParams;
   const range = readRange(days);
-  const [r, t] = await Promise.all([salesReport(range), todo()]);
+  const [r, t, spent] = await Promise.all([salesReport(range), todo(), expenseTotal(range)]);
   const average = (s: { revenue: number; orders: number }) => (s.orders ? s.revenue / s.orders : 0);
   const jobs = [
     [t.toPack, "to pack", "/admin/orders?status=paid"], [t.toShip, "to send", "/admin/orders?status=packed"], [t.refunds, t.refunds === 1 ? "refund due" : "refunds due", "/admin/orders?status=refunds"],
@@ -49,6 +52,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         <Stat label="Average order" value={money(average(r.now))} now={average(r.now)} before={average(r.previous)} />
         <Stat label="Pieces sold" value={String(r.now.pieces)} now={r.now.pieces} before={r.previous.pieces} trend={r.byDay.map((d) => d.pieces)} />
       </dl>
+      {spent ? <p className="mt-4 text-muted">Expenses were {money(spent)}, which leaves {r.now.profit < spent ? <strong className="text-red">a loss of {money(spent - r.now.profit)}</strong> : <strong className="text-ink">{money(r.now.profit - spent)}</strong>} of the profit. <Link className="link" href={`/admin/profit?days=${range}`}>See the profit</Link></p> : null}
       {r.now.estimated ? <p className="mt-4 text-muted">Part of the profit uses estimated buying costs. <Link className="link" href="/admin/products?cost=estimate">Check the estimates</Link></p> : null}
       {r.now.noCost ? <p className="mt-4 text-muted">{r.now.noCost} {r.now.noCost === 1 ? "piece" : "pieces"} sold without a buying cost, so {r.now.noCost === 1 ? "it is" : "they are"} not in the profit. <Link className="link" href="/admin/products?cost=missing">Fill in buying costs</Link></p> : null}
       <div className="mt-4 grid grid-cols-[minmax(0,1fr)] items-start gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">

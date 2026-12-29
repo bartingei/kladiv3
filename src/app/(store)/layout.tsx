@@ -8,7 +8,7 @@ import { getCart } from "@/lib/cart";
 import { getBanners, getCategories } from "@/lib/cached";
 import { getMenu } from "@/lib/menu";
 import { releaseExpiredSometimes } from "@/lib/orders";
-import { getUser } from "@/lib/session";
+import { getUser, worksHere } from "@/lib/session";
 import { whatsappLink } from "@/lib/whatsapp";
 
 export default async function StoreLayout({ children }: { children: React.ReactNode }) {
@@ -27,7 +27,7 @@ export default async function StoreLayout({ children }: { children: React.ReactN
           {bar.title}{bar.linkHref ? <> <Link className="link whitespace-nowrap" href={bar.linkHref}>{bar.linkLabel || "See more"}</Link></> : null}
         </p>
       ) : null}
-      <Header menu={menu} cartCount={cart.count} signedIn={!!user} isAdmin={user?.role === "admin"} />
+      <Header menu={menu} cartCount={cart.count} signedIn={!!user} isAdmin={worksHere(user)} />
       <main id="main">{children}</main>
       <Footer signedIn={!!user} categories={categories} />
       {popup ? <Popup banner={popup} /> : null}

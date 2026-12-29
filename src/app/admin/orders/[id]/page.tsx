@@ -13,7 +13,7 @@ import { formatDate, money, orderNumber, paymentNames, variantLabel } from "@/li
 import { findOrderByToken, nextStatuses, orderLabel, orderProfit, statusLabels, type OrderStatus } from "@/lib/orders";
 import { orderFeedback } from "@/lib/reviews";
 import { customerMessage, phoneText, riderMessage, riderPhoneNeeded } from "@/lib/rider";
-import { requireAdmin } from "@/lib/session";
+import { isAdmin, requireStaff } from "@/lib/session";
 import { whatsappLink } from "@/lib/whatsapp";
 
 export const metadata: Metadata = { title: "Order" };
@@ -21,7 +21,7 @@ const actions: Partial<Record<OrderStatus, string>> = { packed: "Mark as packed"
 const paymentStatus = { pending: "Waiting", succeeded: "Received", failed: "Failed" };
 
 export default async function AdminOrderPage({ params }: { params: Promise<{ id: string }> }) {
-  await requireAdmin();
+  const owner = isAdmin(await requireStaff());
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
   const [row] = await db.select({ token: orders.token }).from(orders).where(eq(orders.id, id));
@@ -32,6 +32,8 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
   const chat = inPerson ? null : whatsappLink(`Hello ${order.name}, this is ${shop.name} about your order ${number} (${statusLabels[order.status].toLowerCase()}). You can follow it here: ${orderUrl(order.token)}`, order.phone);
   const feedback = await orderFeedback(order.id);
   const ask = feedback && !feedback.given ? whatsappLink(`Hello ${order.name}, your ${shop.name} order ${number} was delivered. How did it go? You can rate it here, without an account: ${rateUrl(order.token)}`, order.phone) : null;
+  // Cancelling gives money back, so that is for the owner.
+  const next = nextStatuses[order.status].filter((s) => owner || s !== "cancelled");
   const phoneNeeded = riderPhoneNeeded(order.delivery);
   const riderFields = (
     <>
@@ -46,17 +48,17 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
     <>
       <h1>Order {number}</h1>
       <p className="mt-1 text-muted">{orderLabel(order)}. {inPerson ? "Sold" : "Placed"} {formatDate(order.createdAt, true)}.</p>
-      {order.refundDue ? <form action={markRefunded} className="mt-4 flex flex-wrap items-center justify-between gap-3 bg-red-soft p-4"><input type="hidden" name="orderId" value={order.id} /><p className="text-red"><strong>Refund due.</strong> Send the money back with M-Pesa or Paystack, then mark it here.</p><button className="btn btn-line btn-small">I have refunded it</button></form> : null}
+      {order.refundDue ? <form action={markRefunded} className="mt-4 flex flex-wrap items-center justify-between gap-3 bg-red-soft p-4"><input type="hidden" name="orderId" value={order.id} /><p className="text-red"><strong>Refund due.</strong> {owner ? "Send the money back with M-Pesa or Paystack, then mark it here." : "The owner sends the money back."}</p>{owner ? <button className="btn btn-line btn-small">I have refunded it</button> : null}</form> : null}
       <div className="mt-5 grid items-start gap-4 xl:grid-cols-[1.5fr_1fr]">
         <div className="grid gap-4">
           <section className="panel overflow-x-auto">
             <h2>Pieces</h2>
-            <table className="table mt-2"><thead><tr><th>Piece</th><th>Option</th><th>Count</th><th>Buying cost</th><th>Amount</th></tr></thead>
-              <tbody>{items.map((i) => <tr key={i.id}><td><span className="flex min-w-44 items-center gap-3"><span className="well block size-14 shrink-0 rounded-sm">{i.image ? <Image src={i.image} alt="" fill sizes="56px" className="object-contain p-1!" /> : null}</span>{i.name}</span></td><td>{variantLabel(i)}</td><td>{i.quantity}</td><td className="whitespace-nowrap">{i.cost === null ? <span className="text-muted">Not known</span> : money(i.cost * i.quantity)}</td><td className="whitespace-nowrap">{money(i.price * i.quantity)}</td></tr>)}</tbody>
+            <table className="table mt-2"><thead><tr><th>Piece</th><th>Option</th><th>Count</th>{owner ? <th>Buying cost</th> : null}<th>Amount</th></tr></thead>
+              <tbody>{items.map((i) => <tr key={i.id}><td><span className="flex min-w-44 items-center gap-3"><span className="well block size-14 shrink-0 rounded-sm">{i.image ? <Image src={i.image} alt="" fill sizes="56px" className="object-contain p-1!" /> : null}</span>{i.name}</span></td><td>{variantLabel(i)}</td><td>{i.quantity}</td>{owner ? <td className="whitespace-nowrap">{i.cost === null ? <span className="text-muted">Not known</span> : money(i.cost * i.quantity)}</td> : null}<td className="whitespace-nowrap">{money(i.price * i.quantity)}</td></tr>)}</tbody>
               <tfoot>
-                {order.discount ? <tr><td colSpan={4}>Discount ({order.promoCode})</td><td>-{money(order.discount)}</td></tr> : null}
-                {inPerson ? null : <tr><td colSpan={4}>Delivery</td><td>{money(order.deliveryFee)}</td></tr>}<tr className="font-medium"><td colSpan={4}>Total</td><td>{money(order.total)}</td></tr>
-                {order.paidAt && order.status !== "cancelled" ? <tr><td colSpan={4}>Profit on pieces</td><td className="whitespace-nowrap">{profit === null ? <span className="text-muted">Not known</span> : money(profit)}</td></tr> : null}
+                {order.discount ? <tr><td colSpan={owner ? 4 : 3}>Discount ({order.promoCode})</td><td>-{money(order.discount)}</td></tr> : null}
+                {inPerson ? null : <tr><td colSpan={owner ? 4 : 3}>Delivery</td><td>{money(order.deliveryFee)}</td></tr>}<tr className="font-medium"><td colSpan={owner ? 4 : 3}>Total</td><td>{money(order.total)}</td></tr>
+                {owner && order.paidAt && order.status !== "cancelled" ? <tr><td colSpan={owner ? 4 : 3}>Profit on pieces</td><td className="whitespace-nowrap">{profit === null ? <span className="text-muted">Not known</span> : money(profit)}</td></tr> : null}
               </tfoot>
             </table>
           </section>
@@ -79,7 +81,7 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
             {order.notes ? <p className="mt-3">Note: {order.notes}</p> : null}
             {chat ? <a className="btn btn-line btn-small mt-4" href={chat} target="_blank" rel="noopener">Message on WhatsApp</a> : null}
           </section>
-          {inPerson && order.status !== "cancelled" ? (
+          {owner && inPerson && order.status !== "cancelled" ? (
             <section className="panel"><h2>Returned or a mistake?</h2>
               <p className="mb-3">Give the customer their {money(order.total)} back first. Then cancel the sale here: its pieces go back in stock, and it no longer counts in your sales and profit.</p>
               <ActionForm action={undoInPersonSale} submit="Cancel sale and restock" buttonClass="btn btn-line w-full"><input type="hidden" name="orderId" value={order.id} /></ActionForm>
@@ -97,9 +99,9 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
               </details>
             </section>
           ) : null}
-          {nextStatuses[order.status].length ? (
+          {next.length ? (
             <section className="panel grid gap-5"><h2>Next step</h2>
-              {nextStatuses[order.status].map((s) => (
+              {next.map((s) => (
                 <ActionForm key={s} action={updateOrder} submit={actions[s]} buttonClass={`btn w-full ${s === "cancelled" ? "btn-line" : "btn-buy"}`} className="grid gap-3">
                   <input type="hidden" name="orderId" value={order.id} /><input type="hidden" name="status" value={s} />
                   {s === "shipped" ? riderFields : null}

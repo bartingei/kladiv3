@@ -15,7 +15,7 @@ npm run dev
 
 Make yourself an admin: sign up on the site, then run `npm run admin:grant -- you@example.com`. The admin is at `/admin`.
 On Vercel, put the address in `ADMIN_EMAILS` and release again.
-There is no way to become an admin from the website itself.
+There is no way to become an admin from the website itself. Admins invite staff at `/admin/staff`.
 
 Checks: `npm test` (needs a Postgres database with "test" in its name, set in `TEST_DATABASE_URL`; the tests wipe it), `npm run typecheck`, `npm run lint`, `npm run build`.
 
@@ -39,7 +39,9 @@ To turn the test shop into the real one: fill in the payment and email values, r
 
 - **Stock** is taken when an order is placed, under a row lock, so a single piece cannot be sold twice. Unpaid orders are cancelled after 30 minutes and the stock goes back. This happens during normal visits, and also through `/api/cron/release`.
 - **Payments** are confirmed only by the provider: a Paystack lookup, or the Safaricom callback or status check. Wrong amounts, double payments and payments that arrive after the piece was sold are flagged as "refund due" in the admin. Refunds themselves are made in M-Pesa or Paystack.
-- **Profit** is what pieces sold for, after discounts, less their buying cost. The cost is copied onto each sale, so changing it later does not rewrite old profit. Pieces without a cost are left out and counted separately. Delivery fees, Paystack's charges and other expenses are not part of it.
+- **Profit** is what pieces sold for, after discounts, less their buying cost. The cost is copied onto each sale, so changing it later does not rewrite old profit. Pieces without a cost are left out and counted separately. Expenses come off on the day they were paid. Delivery fees and Paystack's charges are not part of it.
+- **Suppliers and purchases** (`/admin/suppliers`) show what was spent and what is still owed. A purchase is not taken off the profit, because the buying cost of each sold piece already is. It does not change stock either.
+- **Staff** have the role `staff`. They can handle orders, in-person sales, stock and messages, and never see buying costs, profit or totals. Only the owner can cancel, refund or undo. The owner sends an invitation link, which works once and for 7 days, so it does not depend on email.
 - **In-person sales** are orders with the channel `in_person`, recorded at `/admin/sell`. They use the same stock, so a piece cannot also be sold online.
 - **Deliveries** get a tracking number (`KT-…`) when an order is marked as sent, unless the courier's own number is typed in. The customer sees the rider's name and number on the order page and in the email, until the order is delivered. The rider gets the customer's details through a WhatsApp message that the admin sends with one tap (`src/lib/rider.ts`).
 - **Prices and discounts** are always worked out on the server.

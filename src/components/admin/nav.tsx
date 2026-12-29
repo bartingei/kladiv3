@@ -3,11 +3,11 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
-import { BellIcon, ChartIcon, HeartIcon, HistoryIcon, MailIcon, OrdersIcon, PaymentsIcon, ProfitIcon, SellIcon, ShirtIcon, StockIcon, TagIcon } from "@/components/icons";
+import { BellIcon, ChartIcon, ExpensesIcon, HeartIcon, HistoryIcon, MailIcon, OrdersIcon, PaymentsIcon, ProfitIcon, SellIcon, ShirtIcon, StaffIcon, StockIcon, SupplierIcon, TagIcon } from "@/components/icons";
 
 const icons: Record<string, ReactNode> = {
   "/admin": <ChartIcon />, "/admin/orders": <OrdersIcon />, "/admin/sell": <SellIcon />, "/admin/payments": <PaymentsIcon />, "/admin/profit": <ProfitIcon />, "/admin/products": <ShirtIcon />, "/admin/inventory": <StockIcon />, "/admin/promotions": <TagIcon />,
-  "/admin/reviews": <HeartIcon filled />, "/admin/messages": <MailIcon />, "/admin/subscribers": <BellIcon />, "/admin/activity": <HistoryIcon />,
+  "/admin/reviews": <HeartIcon filled />, "/admin/messages": <MailIcon />, "/admin/subscribers": <BellIcon />, "/admin/activity": <HistoryIcon />, "/admin/expenses": <ExpensesIcon />, "/admin/suppliers": <SupplierIcon />, "/admin/staff": <StaffIcon />,
 };
 
 export function AdminNav({ items }: { items: { href: string; label: string; count?: number }[] }) {
