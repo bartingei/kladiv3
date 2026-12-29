@@ -5,7 +5,7 @@ import { db, type Tx } from "@/db";
 import {
   cartItems, carts, orderEvents, orderItems, orders, payments, products, promotions, stockMovements, variants,
 } from "@/db/schema";
-import { orderConfirmationEmail, orderUrl, ratingEmail, sendEmail, simpleEmail } from "./email";
+import { orderConfirmationEmail, orderUrl, ratingEmail, sendEmail, simpleEmail, trySendEmail } from "./email";
 import { UserError } from "./errors";
 import { money, orderNumber, photoFor, variantLabel } from "./format";
 import { promotionProblem, totals } from "./promotions";
@@ -300,15 +300,15 @@ export async function recordPaymentFailure(paymentId: string, message: string) {
   await db.update(payments).set({ status: "failed", message }).where(and(eq(payments.id, paymentId), eq(payments.status, "pending")));
 }
 
-/** Sends the confirmation once. If sending fails it can be sent again from the admin. */
+/** Sends the confirmation once. If sending fails it can be sent again from the admin. Returns what went wrong, or null. */
 export async function sendConfirmation(orderId: string) {
   const [order] = await db.update(orders).set({ confirmationSentAt: new Date() })
     .where(and(eq(orders.id, orderId), isNull(orders.confirmationSentAt))).returning();
-  if (!order) return false;
+  if (!order) return "This email is already being sent.";
   const items = await db.select().from(orderItems).where(eq(orderItems.orderId, orderId));
-  const sent = await sendEmail(orderConfirmationEmail(order, items));
-  if (!sent) await db.update(orders).set({ confirmationSentAt: null }).where(eq(orders.id, orderId));
-  return sent;
+  const problem = await trySendEmail(orderConfirmationEmail(order, items));
+  if (problem) await db.update(orders).set({ confirmationSentAt: null }).where(eq(orders.id, orderId));
+  return problem;
 }
 
 export type Rider = { courier: string; riderPhone: string | null; trackingNumber: string };

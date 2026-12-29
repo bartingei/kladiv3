@@ -227,7 +227,8 @@ export async function resendConfirmation(_: FormState, form: FormData): Promise<
   return attempt(async () => {
     const orderId = z.uuid().parse(form.get("orderId"));
     await db.update(orders).set({ confirmationSentAt: null }).where(eq(orders.id, orderId));
-    if (!(await sendConfirmation(orderId))) throw new UserError("The email was not sent. Check the email settings.");
+    const problem = await sendConfirmation(orderId);
+    if (problem) throw new UserError(`The email was not sent. ${problem}`);
     await audit(admin.id, "Sent confirmation again", orderId);
     revalidatePath(`/admin/orders/${orderId}`);
     return { ok: true, message: "Email sent." };
