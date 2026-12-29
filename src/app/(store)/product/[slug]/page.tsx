@@ -37,8 +37,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function ProductPage({ params, searchParams }: Props) {
   const product = await load(params);
-  const [user, wished, related, cart, { colour }] = await Promise.all([getUser(), getWishedIds(), recommend([product.id], 10), getCart(), searchParams]);
-  const feedback = await productFeedback(product.id, user?.id ?? null);
+  const [user, wished, related, cart, { colour }, feedback] = await Promise.all([
+    getUser(), getWishedIds(), recommend([product.id], 10), getCart(), searchParams, getUser().then((u) => productFeedback(product.id, u?.id ?? null)),
+  ]);
   const url = `${shop.url}/product/${product.slug}`;
   const stock = product.variants.reduce((sum, v) => sum + v.stock, 0);
   const off = discountPercent(product.price, product.compareAtPrice);

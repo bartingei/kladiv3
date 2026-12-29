@@ -32,3 +32,4 @@ The shop is the original Kladi site, from the `src` folder of the Kladi 2.0 repo
 - Lists that are the same for everyone come from `src/lib/cached.ts`. Anything that changes a product, its stock or a banner has to call `revalidatePath("/", "layout")`, or shoppers see the old list.
 - The big shop photos are the `Photo` component, never a CSS background, so they load first at the top of a page and only when needed further down.
 - Links to products in a list are `ProductLink`, which loads a page ahead only when someone points at it or touches it.
+- Fix a slow query before keeping its result. Never ask the database once per product, option or order line: join, group, or send one update for all rows (`options` in `src/lib/catalogue.ts`, `moveStock` in `src/lib/orders.ts`). `tests/queries.test.ts` fails when the number of queries grows with the list.

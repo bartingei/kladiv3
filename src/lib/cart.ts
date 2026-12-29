@@ -67,8 +67,8 @@ export async function mergeGuestCart(userId: string) {
 }
 
 export async function loadCart(cartId: string | null, deliveryFee = 0) {
-  const found = cartId
-    ? await db
+  const [found, [saved]] = cartId ? await Promise.all([
+    db
         .select({
           variantId: variants.id, productId: products.id, slug: products.slug, name: products.name, price: products.price,
           images: products.images, colourImages: products.colourImages, size: variants.size, colour: variants.colour, quantity: cartItems.quantity,
@@ -78,12 +78,13 @@ export async function loadCart(cartId: string | null, deliveryFee = 0) {
         .innerJoin(variants, eq(variants.id, cartItems.variantId))
         .innerJoin(products, eq(products.id, variants.productId))
         .where(eq(cartItems.cartId, cartId))
-        .orderBy(asc(cartItems.addedAt), asc(variants.id))
-    : [];
+        .orderBy(asc(cartItems.addedAt), asc(variants.id)),
+    db.select({ code: carts.promoCode, promo: promotions }).from(carts).leftJoin(promotions, eq(promotions.code, carts.promoCode)).where(eq(carts.id, cartId)),
+  ]) : [[], []];
   const rows = found.map(({ images, colourImages, ...row }) => ({ ...row, image: photoFor({ images, colourImages }, row.colour) ?? null }));
   const subtotal = rows.reduce((sum, r) => sum + r.price * r.quantity, 0);
-  const code = cartId ? (await db.select({ code: carts.promoCode }).from(carts).where(eq(carts.id, cartId)))[0]?.code : null;
-  const promo = code ? (await db.select().from(promotions).where(eq(promotions.code, code)))[0] : undefined;
+  const code = saved?.code;
+  const promo = saved?.promo ?? undefined;
   const promoProblem = code ? promotionProblem(promo, subtotal) : null;
   const validPromo = code && !promoProblem ? promo! : null;
   return {

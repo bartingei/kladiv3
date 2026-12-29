@@ -1,4 +1,5 @@
 import { sql } from "drizzle-orm";
+import { cache } from "react";
 import { shop } from "@/config/shop";
 import { db } from "@/db";
 import type { paymentNames } from "./format";
@@ -99,7 +100,7 @@ export async function profitReport(range: Range) {
 }
 
 /** Counts that need someone to act, shown on the dashboard and next to the menu. */
-export async function todo() {
+export const todo = cache(async () => {
   const [row] = await rows<Record<"toPack" | "toShip" | "refunds" | "reviews" | "comments" | "messages" | "low" | "subscribers" | "codes", number>>(sql`select
     (select count(*) from ${orders} where status = 'paid')::int as "toPack",
     (select count(*) from ${orders} where status = 'packed')::int as "toShip",
@@ -111,4 +112,4 @@ export async function todo() {
     (select count(*) from ${subscribers} where confirmed_at is not null and unsubscribed_at is null)::int as subscribers,
     (select count(*) from ${promotions} where active)::int as codes`);
   return row;
-}
+});

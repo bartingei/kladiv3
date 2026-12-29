@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, exists, gt, gte, ilike, inArray, lte, notInArray, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, exists, gt, gte, ilike, inArray, isNotNull, lte, ne, notInArray, or, sql, type SQL } from "drizzle-orm";
 import { cache } from "react";
 import { conditions, departments, type Condition, type Department } from "@/config/shop";
 import { db } from "@/db";
@@ -49,21 +49,32 @@ export function parseFilters(params: RawParams, category: string | null = null):
 export const activeFilterCount = (f: Filters) =>
   f.department.length + f.size.length + f.colour.length + f.condition.length + (f.min !== null || f.max !== null ? 1 : 0) + (f.sale ? 1 : 0) + (f.stock ? 1 : 0);
 
-// Drizzle drops the table name from columns in single-table selects, which would change what these subqueries mean.
-const productId = sql.raw('"products"."id"');
-const inStock = sql<number>`(select coalesce(sum(v.stock), 0) from ${variants} v where v.product_id = ${productId} and not v.archived)`.mapWith(Number);
-const sold = sql<number>`(select coalesce(sum(i.quantity), 0) from ${orderItems} i join ${orders} o on o.id = i.order_id
-  where i.product_id = ${productId} and o.paid_at is not null and o.status <> 'cancelled')`.mapWith(Number);
+/**
+ * The sizes, colours and stock of every product, worked out in one pass over the options. Lists join it once (`withOptions`),
+ * so no product looks up its own options.
+ */
+const options = db.select({
+  productId: variants.productId,
+  stock: sql<number>`sum(${variants.stock})`.as("options_stock"),
+  sizes: sql<string[]>`array_agg(distinct ${variants.size}) filter (where ${variants.stock} > 0)`.as("options_sizes"),
+  colours: sql<string[]>`array_agg(distinct ${variants.colour} order by ${variants.colour}) filter (where ${variants.stock} > 0 and ${variants.colour} <> '')`.as("options_colours"),
+  onlyVariantId: sql<number | null>`case when count(*) filter (where ${variants.stock} > 0) = 1 then min(${variants.id}) filter (where ${variants.stock} > 0) end`.as("options_only"),
+}).from(variants).where(eq(variants.archived, false)).groupBy(variants.productId).as("options");
+const withOptions = eq(options.productId, products.id);
+const inStock = sql<number>`coalesce(${options.stock}, 0)`.mapWith(Number);
+/** Pieces sold per product. Postgres leaves this out when the list is not sorted by it. */
+const sold = db.select({ productId: orderItems.productId, pieces: sql<number>`sum(${orderItems.quantity})`.as("sold_pieces") })
+  .from(orderItems).innerJoin(orders, eq(orders.id, orderItems.orderId)).where(and(isNotNull(orders.paidAt), ne(orders.status, "cancelled"))).groupBy(orderItems.productId).as("sold");
 const onSale = sql`${products.compareAtPrice} > ${products.price}`;
 
 const cardFields = {
   id: products.id, slug: products.slug, name: products.name, brand: products.brand, price: products.price,
   compareAtPrice: products.compareAtPrice, images: products.images, colourImages: products.colourImages, department: products.department, condition: products.condition,
   ratingAverage: products.ratingAverage, ratingCount: products.ratingCount, stock: inStock,
-  sizes: sql<string[]>`(select coalesce(array_agg(distinct v.size), '{}') from ${variants} v where v.product_id = ${productId} and v.stock > 0 and not v.archived)`,
-  colours: sql<string[]>`(select coalesce(array_agg(distinct v.colour order by v.colour), '{}') from ${variants} v where v.product_id = ${productId} and v.stock > 0 and not v.archived and v.colour <> '')`,
+  sizes: sql<string[]>`coalesce(${options.sizes}, '{}')`,
+  colours: sql<string[]>`coalesce(${options.colours}, '{}')`,
   /** The option to put in the cart straight from the card, when there is only one to choose. */
-  onlyVariantId: sql<number | null>`(select case when count(*) = 1 then min(v.id) end from ${variants} v where v.product_id = ${productId} and v.stock > 0 and not v.archived)`,
+  onlyVariantId: options.onlyVariantId,
 };
 export type ProductCard = {
   id: number; slug: string; name: string; brand: string | null; price: number; compareAtPrice: number | null; images: string[]; colourImages: Record<string, string>; department: Department;
@@ -105,15 +116,16 @@ export async function searchProducts(f: Filters) {
     newest: [desc(products.createdAt)],
     "price-low": [asc(products.price)],
     "price-high": [desc(products.price)],
-    popular: [desc(sold)],
+    popular: [sql`coalesce(${sold.pieces}, 0) desc`],
     rating: [desc(products.ratingAverage), desc(products.ratingCount)],
   }[f.sort];
   const [items, [{ total }]] = await Promise.all([
-    db.select(cardFields).from(products).innerJoin(categories, eq(categories.id, products.categoryId)).where(where)
+    db.select(cardFields).from(products).innerJoin(categories, eq(categories.id, products.categoryId)).leftJoin(options, withOptions)
+      .leftJoin(sold, eq(sold.productId, products.id)).where(where)
       // Sold-out pieces go last, whatever the sort.
       .orderBy(sql`(${inStock} > 0) desc`, ...order, desc(products.id)).limit(PAGE_SIZE).offset((f.page - 1) * PAGE_SIZE),
     db.select({ total: sql<number>`count(*)`.mapWith(Number) }).from(products)
-      .innerJoin(categories, eq(categories.id, products.categoryId)).where(where),
+      .innerJoin(categories, eq(categories.id, products.categoryId)).leftJoin(options, withOptions).where(where),
   ]);
   return { items: items as ProductCard[], total, pages: Math.max(1, Math.ceil(total / PAGE_SIZE)) };
 }
@@ -134,7 +146,7 @@ export async function filterOptions(category: string | null) {
     .innerJoin(products, eq(products.id, variants.productId)).innerJoin(categories, eq(categories.id, products.categoryId))
     .where(and(eq(products.active, true), eq(variants.archived, false), gt(variants.stock, 0), category ? eq(categories.slug, category) : undefined)),
     db.select({ in: sql<number>`count(*) filter (where ${inStock} > 0)`.mapWith(Number), out: sql<number>`count(*) filter (where ${inStock} = 0)`.mapWith(Number) })
-      .from(products).innerJoin(categories, eq(categories.id, products.categoryId)).where(inCategory),
+      .from(products).innerJoin(categories, eq(categories.id, products.categoryId)).leftJoin(options, withOptions).where(inCategory),
   ]);
   return {
     availability,
@@ -149,7 +161,7 @@ export const getCategories = cache(async () =>
   }).from(categories).orderBy(asc(categories.position), asc(categories.name)));
 
 const listProducts = (where: SQL | undefined, order: SQL[], limit: number) =>
-  db.select(cardFields).from(products).where(and(eq(products.active, true), sql`${inStock} > 0`, where))
+  db.select(cardFields).from(products).leftJoin(options, withOptions).where(and(eq(products.active, true), sql`${inStock} > 0`, where))
     .orderBy(...order, desc(products.id)).limit(limit) as Promise<ProductCard[]>;
 
 /** Everything that can be bought now, with the featured pieces first. */
@@ -161,7 +173,7 @@ export async function newThisWeek(limit: number) {
   const recent = sql`${products.createdAt} > now() - interval '7 days'`;
   const [items, [{ total }]] = await Promise.all([
     listProducts(recent, [desc(products.createdAt)], limit),
-    db.select({ total: sql<number>`count(*)`.mapWith(Number) }).from(products).where(and(eq(products.active, true), sql`${inStock} > 0`, recent)),
+    db.select({ total: sql<number>`count(*)`.mapWith(Number) }).from(products).leftJoin(options, withOptions).where(and(eq(products.active, true), sql`${inStock} > 0`, recent)),
   ]);
   return { items, total };
 }
@@ -192,18 +204,24 @@ export type ProductDetail = NonNullable<Awaited<ReturnType<typeof getProduct>>>;
 export async function recommend(seedIds: number[], limit: number): Promise<ProductCard[]> {
   if (!seedIds.length) return [];
   const seeds = sql.join(seedIds.map((id) => sql`${id}`), sql`, `);
-  const together = sql`(select count(distinct a.order_id) from ${orderItems} a join ${orderItems} b on a.order_id = b.order_id
-    join ${orders} o on o.id = a.order_id and o.paid_at is not null
-    where a.product_id = ${products.id} and b.product_id in (${seeds}))`;
-  const similar = sql`(select coalesce(max(
-      case when s.category_id = ${products.categoryId} then 3 else 0 end
-      + case when s.department = ${products.department} then 2 when 'unisex' in (s.department, ${products.department}) then 1 else 0 end
-      + case when ${products.price} between s.price * 0.6 and s.price * 1.6 then 1 else 0 end), 0)
-    from ${products} s where s.id in (${seeds}))`;
-  return listProducts(notInArray(products.id, seedIds), [sql`${together} * 4 + ${similar} desc`, desc(products.createdAt)], limit);
+  // Each score is worked out once for all products and then joined, not looked up again for every product.
+  const together = db.$with("together").as(db.select({ id: sql<number>`a.product_id`.as("together_id"), orders: sql<number>`count(distinct a.order_id)`.as("together_orders") })
+    .from(sql`${orderItems} b join ${orderItems} a on a.order_id = b.order_id join ${orders} o on o.id = a.order_id and o.paid_at is not null`)
+    .where(sql`b.product_id in (${seeds})`).groupBy(sql`a.product_id`));
+  const similar = db.$with("similar").as(db.select({
+    id: sql<number>`p.id`.as("similar_id"),
+    score: sql<number>`max(
+      case when s.category_id = p.category_id then 3 else 0 end
+      + case when s.department = p.department then 2 when 'unisex' in (s.department, p.department) then 1 else 0 end
+      + case when p.price between s.price * 0.6 and s.price * 1.6 then 1 else 0 end)`.as("similar_score"),
+  }).from(sql`${products} p cross join ${products} s`).where(sql`s.id in (${seeds})`).groupBy(sql`p.id`));
+  return db.with(together, similar).select(cardFields).from(products).leftJoin(options, withOptions)
+    .leftJoin(together, eq(together.id, products.id)).leftJoin(similar, eq(similar.id, products.id))
+    .where(and(eq(products.active, true), sql`${inStock} > 0`, notInArray(products.id, seedIds)))
+    .orderBy(sql`coalesce(${together.orders}, 0) * 4 + coalesce(${similar.score}, 0) desc`, desc(products.createdAt), desc(products.id)).limit(limit) as Promise<ProductCard[]>;
 }
 
 /** Sold-out pieces stay on a wish list, marked as sold out. */
 export const wishedProducts = (userId: string) =>
-  db.select(cardFields).from(wishlistItems).innerJoin(products, eq(products.id, wishlistItems.productId))
+  db.select(cardFields).from(wishlistItems).innerJoin(products, eq(products.id, wishlistItems.productId)).leftJoin(options, withOptions)
     .where(and(eq(wishlistItems.userId, userId), eq(products.active, true))).orderBy(desc(wishlistItems.createdAt)) as Promise<ProductCard[]>;
