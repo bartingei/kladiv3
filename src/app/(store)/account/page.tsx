@@ -13,8 +13,10 @@ export const metadata: Metadata = { title: "Your account", robots: { index: fals
 
 export default async function AccountPage() {
   const user = await requireUser();
-  const mine = await db.select().from(orders).where(eq(orders.userId, user.id)).orderBy(desc(orders.createdAt)).limit(100);
-  const toRate = await ordersToRate(user.id);
+  const [mine, toRate] = await Promise.all([
+    db.select().from(orders).where(eq(orders.userId, user.id)).orderBy(desc(orders.createdAt)).limit(100),
+    ordersToRate(user.id),
+  ]);
   return (
     <div className="wrap max-w-4xl py-11">
       <div className="flex flex-wrap items-end justify-between gap-4">

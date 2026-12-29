@@ -108,12 +108,15 @@ export async function placeOrder(cartId: string, userId: string | null, details:
 async function moveStock(
   tx: Tx, orderId: string, items: { variantId: number | null; quantity: number }[], sign: 1 | -1, reason: string, userId?: string,
 ) {
-  for (const item of items) {
-    if (item.variantId === null) continue;
-    const delta = sign * item.quantity;
-    await tx.update(variants).set({ stock: sql`${variants.stock} + ${delta}` }).where(eq(variants.id, item.variantId));
-    await tx.insert(stockMovements).values({ variantId: item.variantId, delta, reason, orderId, userId });
-  }
+  const moves = items.flatMap(({ variantId, quantity }) => (variantId === null ? [] : [{ variantId, delta: sign * quantity, reason, orderId, userId }]));
+  if (!moves.length) return;
+  // One update for all pieces. The rows are locked in a fixed order first, so two orders with the same pieces cannot block each other.
+  const ids = moves.map((m) => m.variantId);
+  await tx.select({ id: variants.id }).from(variants).where(inArray(variants.id, ids)).orderBy(asc(variants.id)).for("update");
+  await tx.update(variants).set({ stock: sql`${variants.stock} + m.delta` })
+    .from(sql`(select id, sum(delta)::int as delta from unnest(${sql.param(ids)}::int[], ${sql.param(moves.map((m) => m.delta))}::int[]) as u(id, delta) group by id) m`)
+    .where(sql`${variants.id} = m.id`);
+  await tx.insert(stockMovements).values(moves);
 }
 
 /** Cancels inside a transaction that already holds the order's row lock, and puts its items back on sale. */

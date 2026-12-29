@@ -12,12 +12,14 @@ export const metadata: Metadata = { title: "Edit product" };
 export default async function ProductPage({ params }: { params: Promise<{ id: string }> }) {
   await requireAdmin();
   const { id } = await params;
-  const cats = await db.select({ id: categories.id, name: categories.name }).from(categories).orderBy(asc(categories.position));
+  const isNumber = /^\d{1,9}$/.test(id);
+  const [cats, [product], options] = await Promise.all([
+    db.select({ id: categories.id, name: categories.name }).from(categories).orderBy(asc(categories.position)),
+    isNumber ? db.select().from(products).where(eq(products.id, Number(id))) : [],
+    isNumber ? db.select().from(variants).where(and(eq(variants.productId, Number(id)), eq(variants.archived, false))).orderBy(asc(variants.id)) : [],
+  ]);
   if (id === "new") return <><h1>Add a product</h1><ProductForm product={null} categories={cats} /></>;
-  if (!/^\d{1,9}$/.test(id)) notFound();
-  const [product] = await db.select().from(products).where(eq(products.id, Number(id)));
   if (!product) notFound();
-  const options = await db.select().from(variants).where(and(eq(variants.productId, product.id), eq(variants.archived, false))).orderBy(asc(variants.id));
   return (
     <>
       <h1>{product.name}</h1>

@@ -103,14 +103,15 @@ export async function saveProduct(_: FormState, form: FormData): Promise<FormSta
       }
       const existing = await tx.select().from(variants).where(eq(variants.productId, target));
       const kept = new Set<number>();
+      const names: { id: number; size: string; colour: string; archived: boolean }[] = [];
       // Move options out of the way first, so two of them can swap names without clashing.
-      for (const v of existing) await tx.update(variants).set({ archived: true, size: sql`${variants.size} || ' #' || ${variants.id}` }).where(eq(variants.id, v.id));
+      await tx.update(variants).set({ archived: true, size: sql`${variants.size} || ' #' || ${variants.id}` }).where(eq(variants.productId, target));
       for (const option of options) {
         const old = existing.find((v) => v.id === option.id)
           ?? existing.find((v) => !options.some((o) => o.id === v.id) && v.size === option.size && v.colour === option.colour);
         if (old && !kept.has(old.id)) {
           kept.add(old.id);
-          await tx.update(variants).set({ size: option.size, colour: option.colour, archived: false }).where(eq(variants.id, old.id));
+          names.push({ id: old.id, size: option.size, colour: option.colour, archived: false });
           await changeStock(tx, old.id, option.stock - (option.id ? option.was : old.stock), "Edited in product page", admin.id);
         } else {
           const [fresh] = await tx.insert(variants).values({
@@ -122,8 +123,12 @@ export async function saveProduct(_: FormState, form: FormData): Promise<FormSta
       }
       for (const v of existing) {
         const nameTaken = options.some((o) => o.size === v.size && o.colour === v.colour);
-        if (!kept.has(v.id) && !nameTaken) await tx.update(variants).set({ size: v.size }).where(eq(variants.id, v.id));
+        if (!kept.has(v.id) && !nameTaken) names.push({ id: v.id, size: v.size, colour: v.colour, archived: true });
       }
+      // The final names go in with one update, however many options there are.
+      if (names.length)
+        await tx.update(variants).set({ size: sql`n.size`, colour: sql`n.colour`, archived: sql`n.archived` })
+          .from(sql`jsonb_to_recordset(${JSON.stringify(names)}::jsonb) as n(id int, size text, colour text, archived boolean)`).where(sql`${variants.id} = n.id`);
     });
     await audit(admin.id, productId ? "Edited product" : "Added product", input.name);
     revalidatePath("/", "layout");
