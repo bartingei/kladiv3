@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ShopView } from "@/components/shop-view";
-import { getCategories, parseFilters, type RawParams } from "@/lib/catalogue";
+import { getCategories } from "@/lib/cached";
+import { parseFilters, type RawParams } from "@/lib/catalogue";
 
 type Props = { params: Promise<{ category: string }>; searchParams: Promise<RawParams> };
 const find = async (slug: string) => (await getCategories()).find((c) => c.slug === slug) ?? notFound();

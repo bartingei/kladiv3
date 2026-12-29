@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { sendMessage } from "@/actions/customer";
 import { ActionForm, Field } from "@/components/form";
 import { ReturnIcon, SendIcon, TruckIcon, WhatsAppIcon } from "@/components/icons";
+import { Photo } from "@/components/photo";
 import { samples, shop } from "@/config/shop";
 import { whatsappLink } from "@/lib/whatsapp";
 
@@ -20,7 +21,8 @@ export default async function ContactPage({ searchParams }: { searchParams: Prom
     { title: "Delivery and returns", note: "Fees, times and how to send a piece back.", href: "/help", icon: <ReturnIcon /> },
   ];
   return (
-    <section className="hero-store photo-band text-white">
+    <section className="photo-band text-white">
+      <Photo name="store" first />
       <div className="wrap grid gap-x-14 gap-y-6 py-10 lg:grid-cols-2 lg:grid-rows-[auto_1fr] lg:py-16">
         <div>
           <h1 className="photo-title">We will be glad to hear from you</h1>

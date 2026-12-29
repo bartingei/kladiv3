@@ -1,13 +1,13 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
 import { useState } from "react";
 import { conditions } from "@/config/shop";
 import type { ProductCard } from "@/lib/catalogue";
 import { photoFor } from "@/lib/format";
 import { CardButton, type CardLine } from "./card-button";
 import { Stars } from "./icons";
+import { ProductLink } from "./product-link";
 import { Price } from "./price";
 import { Swatch } from "./swatch";
 import { WishButton } from "./wish-button";
@@ -35,7 +35,7 @@ export function Card({ product: p, wished, lines, eager, row }: { product: Produ
           </div>
         ) : null}
         <div>
-          <h3 className="text-base leading-snug"><Link href={href} className="after:absolute after:inset-0 hover:underline">{p.name}</Link></h3>
+          <h3 className="text-base leading-snug"><ProductLink href={href} className="after:absolute after:inset-0 hover:underline">{p.name}</ProductLink></h3>
           <p className="mt-1 text-sm text-muted">
             {p.stock ? <>{p.sizes.length === 1 && p.sizes[0] === "One size" ? "One size" : `Size ${p.sizes.join(", ")}`} · </> : null}{conditions[p.condition].label}
           </p>
